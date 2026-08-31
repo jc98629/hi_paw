@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  --mist: #f2f1ff;
+  --paper: #fbfaff;
+  --ink: #17152b;
+  --muted: #6d6987;
+  --relay: #4e68ff;
+  --partner: #ff7a8a;
+  --shell: #ffd166;
+  --mint: #b8f2e6;
+  --line: #d8d5ef;
+}
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--mist);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 6%, rgb(184 242 230 / 55%), transparent 28rem),
+    radial-gradient(circle at 92% 20%, rgb(255 122 138 / 20%), transparent 24rem),
+    linear-gradient(160deg, #f8f7ff 0%, var(--mist) 60%, #e9e8ff 100%);
+  font-family: "Avenir Next", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(78 104 255 / 42%);
+  outline-offset: 3px;
+}
+
+.display-type {
+  font-family: "Arial Rounded MT Bold", "PingFang SC", sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.phone-shell {
+  width: min(100%, 30rem);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 1.25rem 1.1rem 2rem;
+}
+
+.panel {
+  border: 1px solid rgb(216 213 239 / 88%);
+  border-radius: 1.75rem;
+  background: rgb(251 250 255 / 86%);
+  box-shadow: 0 1.4rem 4rem rgb(46 39 99 / 10%);
+  backdrop-filter: blur(18px);
+}
+
+.egg-stage {
+  position: relative;
+  display: grid;
+  width: 11.5rem;
+  height: 11.5rem;
+  place-items: center;
+  margin: 0 auto;
+}
+
+.relay-orbit {
+  position: absolute;
+  inset: 0.9rem;
+  border: 2px dashed rgb(78 104 255 / 33%);
+  border-radius: 50%;
+}
+
+.relay-orbit::before,
+.relay-orbit::after {
+  position: absolute;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 4px solid var(--paper);
+  border-radius: 50%;
+  content: "";
+  transform: translateY(-50%);
+  box-shadow: 0 0.35rem 0.8rem rgb(23 21 43 / 18%);
+}
+
+.relay-orbit::before {
+  left: -0.62rem;
+  background: var(--relay);
+}
+
+.relay-orbit::after {
+  right: -0.62rem;
+  background: var(--partner);
+}
+
+.egg {
+  position: relative;
+  width: 6.5rem;
+  height: 8rem;
+  border: 3px solid #292342;
+  border-radius: 52% 48% 47% 53% / 64% 64% 36% 36%;
+  background:
+    radial-gradient(circle at 36% 28%, #fff8ce 0 0.65rem, transparent 0.72rem),
+    linear-gradient(145deg, #ffe59a 0%, var(--shell) 68%, #f2ad4b 100%);
+  box-shadow: inset -0.8rem -0.6rem 0 rgb(211 125 50 / 12%), 0 1.2rem 2rem rgb(72 53 24 / 18%);
+}
+
+.egg.cracked::after {
+  position: absolute;
+  top: 1.15rem;
+  left: 3rem;
+  width: 0.16rem;
+  height: 4.4rem;
+  background: #292342;
+  clip-path: polygon(0 0, 100% 0, 100% 20%, 0 33%, 100% 47%, 0 63%, 100% 78%, 0 100%);
+  content: "";
+  transform: rotate(8deg);
+}

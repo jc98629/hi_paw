@@ -1,0 +1,53 @@
+# Credentials and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*service-account*.json
+
+# Local accounts, chat history, session data and uploads
+backend/data/
+data/
+uploads/
+storage/
+sessions/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.dump
+*.bak
+
+# Dependencies, caches and local tools
+.DS_Store
+.venv/
+venv/
+node_modules/
+.next/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.workbuddy/
+.zcode/
+.codex/
+.agents/
+
+# Build, logs and test artifacts
+*.log
+*.tsbuildinfo
+.coverage
+coverage/
+dist/
+build/
+playwright-report/
+test-results/
+outputs/

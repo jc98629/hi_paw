@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>HiPaw · MVP 交互验证原型</title>
+  <style>
+    :root {
+      --ink: #3f3850;
+      --muted: #8e869d;
+      --purple: #8b71d9;
+      --purple-dark: #7458c4;
+      --purple-soft: #eee8ff;
+      --lavender: #d9ccff;
+      --cream: #fff8eb;
+      --paper: #fffdfa;
+      --pink: #f7cadc;
+      --green: #84cbaa;
+      --danger: #d9667a;
+      --shadow: 0 18px 50px rgba(76, 58, 116, .16);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; color: var(--ink); background: #eeeaf6; font-family: ui-rounded, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    body { background: radial-gradient(circle at 15% 15%, #fff6e4 0 12%, transparent 32%), radial-gradient(circle at 90% 0, #ddd2ff 0 10%, transparent 32%), #f1edf7; }
+    .prototype-banner { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 6px 14px; background: #433858; color: white; font-size: 12px; letter-spacing: .03em; }
+    .prototype-banner b { color: #ffe3a8; }
+    .workspace { display: grid; grid-template-columns: minmax(390px, 520px) minmax(360px, 560px); justify-content: center; align-items: start; gap: 28px; padding: 28px; min-height: calc(100vh - 32px); }
+    .phone-wrap { display: flex; justify-content: center; position: sticky; top: 58px; }
+    .phone { position: relative; width: 390px; height: 844px; max-height: calc(100vh - 90px); overflow: hidden; border: 9px solid #3f3850; border-radius: 44px; background: var(--cream); box-shadow: var(--shadow), 0 3px 0 #2f293c; }
+    .phone::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 30; width: 112px; height: 27px; border-radius: 18px; background: #3f3850; }
+    .phone:has(.access-screen) { border-color: transparent; background: #f4c47f; box-shadow: var(--shadow); }
+    .phone:has(.access-screen)::before { display: none; }
+    #app { height: 100%; overflow: auto; scrollbar-width: none; }
+    #app::-webkit-scrollbar { display: none; }
+    .screen { min-height: 100%; padding: 42px 20px 26px; background: linear-gradient(180deg, #e8e0ff 0%, #fff8eb 44%, #fffaf2 100%); }
+    .screen.with-tabs { padding-bottom: 95px; }
+    .access-screen { display: flex; flex-direction: column; min-height: 100%; padding: 70px 26px 34px; background-color: #f3bd73; background-image: url("assets/hipaw-login-bg.png"); background-repeat: no-repeat; background-position: center; background-size: 109% auto; }
+    .access-screen .brand { margin: 64px 0 0; }
+    .access-screen .brand h1 { color: #4d3e53; font-size: 34px; text-shadow: 0 2px 12px rgba(255,255,255,.9); }
+    .access-card { margin-top: auto; margin-bottom: 20px; padding: 21px 18px 23px; border-color: rgba(139,113,217,.18); border-radius: 28px; background: rgba(255,255,255,.95); text-align: center; box-shadow: 0 16px 38px rgba(87,57,35,.2); backdrop-filter: blur(12px); }
+    .access-card h2 { margin: 0 0 5px; color: var(--purple-dark); font-size: 25px; }
+    .access-card p { margin: 0; color: #9b91ac; font-size: 13px; }
+    .access-card form { margin-top: 18px; }
+    .access-card .field { margin: 0 0 15px; }
+    .access-card input { height: 56px; border-radius: 18px; font-size: 16px; }
+    .access-card .btn { min-height: 56px; border-radius: 18px; font-size: 17px; }
+    .brand { text-align: center; margin: 26px 0 34px; }
+    .brand-mark { width: 86px; height: 86px; display: grid; place-items: center; margin: 0 auto 14px; border-radius: 30px; background: linear-gradient(145deg, white, #f1eaff); box-shadow: 0 10px 28px rgba(84, 60, 140, .18); font-size: 45px; transform: rotate(-2deg); }
+    .brand h1 { margin: 0; font-size: 34px; letter-spacing: -.04em; }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .card { background: rgba(255,255,255,.92); border: 1px solid rgba(139,113,217,.14); border-radius: var(--radius); padding: 18px; box-shadow: 0 10px 28px rgba(77, 59, 112, .08); }
+    .card + .card { margin-top: 12px; }
+    .eyebrow { color: var(--purple-dark); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { margin: 7px 0 8px; font-size: 25px; line-height: 1.25; }
+    h3 { margin: 0 0 7px; font-size: 17px; }
+    p { line-height: 1.55; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .field { margin: 18px 0; }
+    .field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+    input { width: 100%; height: 50px; padding: 0 15px; border: 1.5px solid #d9d0ea; border-radius: 15px; outline: none; background: white; color: var(--ink); transition: .2s; }
+    input:focus { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(139,113,217,.12); }
+    .btn { width: 100%; min-height: 49px; border: 0; border-radius: 15px; padding: 12px 16px; background: var(--purple); color: white; font-weight: 800; cursor: pointer; box-shadow: 0 7px 0 #7359bd; transition: transform .12s, box-shadow .12s; }
+    .btn:hover { background: var(--purple-dark); }
+    .btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #7359bd; }
+    .btn.secondary { background: white; color: var(--purple-dark); border: 1.5px solid #cfc2ee; box-shadow: 0 5px 0 #ddd3f3; }
+    .btn.ghost { min-height: 40px; background: transparent; color: var(--purple-dark); border: 1px solid #cfc2ee; box-shadow: none; }
+    .btn.small-btn { width: auto; min-height: 36px; padding: 8px 12px; border-radius: 12px; box-shadow: none; font-size: 12px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .stack { display: grid; gap: 12px; }
+    .back { border: 0; background: transparent; padding: 0; color: var(--purple-dark); cursor: pointer; font-weight: 700; }
+    .profile-screen { position: relative; display: flex; flex-direction: column; padding: 42px 20px 26px; background: radial-gradient(circle at 16% 21%, rgba(255,255,255,.9) 0 3px, transparent 4px), radial-gradient(circle at 88% 32%, rgba(255,255,255,.9) 0 3px, transparent 4px), radial-gradient(circle at 23% 48%, rgba(255,255,255,.76) 0 2px, transparent 3px), linear-gradient(180deg, #eee8ff 0%, #faf5ff 56%, #fff9ef 100%); }
+    .profile-screen > .back { position: absolute; top: 30px; left: 18px; z-index: 3; display: inline-flex; align-items: center; min-height: 36px; padding: 7px 10px; border-radius: 12px; background: rgba(255,255,255,.56); backdrop-filter: blur(6px); }
+    .profile-hero { display: flex; flex-direction: column; align-items: center; min-height: 286px; padding: 26px 0 4px; text-align: center; }
+    .profile-hero-logo { width: 84px; height: 58px; margin: 0 auto 8px; background: url("assets/hipaw-profile-dog-logo.png") center / 152% no-repeat; image-rendering: pixelated; }
+    .profile-hero h2 { position: relative; margin: 0; color: #33245f; font-size: 30px; letter-spacing: -.03em; text-shadow: 0 2px 0 rgba(255,255,255,.8); }
+    .profile-hero h2::before, .profile-hero h2::after { content: "✣"; display: inline-block; margin: 0 10px; color: #a78ce8; font-size: 18px; vertical-align: 4px; }
+    .profile-pet-wrap { position: relative; width: 160px; height: 132px; margin-top: 70px; }
+    .profile-pet-art { position: absolute; inset: 0; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; image-rendering: pixelated; }
+    .profile-pet-wrap::after { content: "♥"; position: absolute; top: 35px; right: 0; display: grid; place-items: center; width: 36px; height: 30px; border: 3px solid #c6b5ee; border-radius: 11px 11px 11px 5px; background: rgba(255,255,255,.9); color: #f08caf; font-size: 16px; box-shadow: 0 6px 14px rgba(95,70,145,.1); }
+    .profile-form-card { margin-top: auto; padding: 18px; border-radius: 24px; background: rgba(255,255,255,.95); box-shadow: 0 16px 40px rgba(80,61,112,.14); }
+    .profile-form-card .field { margin: 0 0 15px; }
+    .profile-form-card .field + .field { margin-top: 15px; }
+    .nickname-input { position: relative; }
+    .nickname-input input { height: 56px; padding-right: 56px; }
+    .nickname-count { position: absolute; top: 50%; right: 16px; transform: translateY(-50%); color: #aaa2b4; font-size: 12px; }
+    .avatar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .avatar-option { position: relative; display: grid; place-items: center; gap: 3px; min-height: 145px; padding: 8px 5px 10px; border: 2px solid #e4ddef; border-radius: 20px; background: #fbf9ff; cursor: pointer; overflow: visible; }
+    .avatar-option.selected { border-color: var(--purple); background: #f3efff; box-shadow: 0 0 0 4px rgba(139,113,217,.1); }
+    .avatar-option.selected::after { content: "✓"; position: absolute; top: -9px; right: -7px; width: 31px; height: 31px; display: grid; place-items: center; border: 3px solid white; border-radius: 50%; background: var(--purple); color: white; font-size: 17px; font-weight: 900; box-shadow: 0 5px 12px rgba(103,77,168,.24); }
+    .profile-avatar-art { width: 116px; height: 105px; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 200% auto; image-rendering: pixelated; }
+    .profile-avatar-art.male { background-position: -6px center; }
+    .profile-avatar-art.female { background-position: calc(100% + 2px) center; }
+    .avatar-pixel { font-size: 48px; filter: saturate(.86); }
+    .avatar-option b { font-size: 14px; }
+    .profile-form-card .btn { margin-top: 3px; font-size: 16px; }
+    .match-code { margin: 18px 0; padding: 18px; border: 2px dashed #b8a5e8; border-radius: 18px; text-align: center; background: #f5f1ff; }
+    .match-code strong { display: block; font-size: 36px; letter-spacing: .16em; color: var(--purple-dark); }
+    .pulse-dots { display: flex; justify-content: center; gap: 7px; margin: 18px 0; }
+    .pulse-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--purple); animation: pulse 1.2s infinite alternate; }
+    .pulse-dots i:nth-child(2) { animation-delay: .25s; }
+    .pulse-dots i:nth-child(3) { animation-delay: .5s; }
+    @keyframes pulse { to { opacity: .2; transform: translateY(-4px); } }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin: 3px 2px 12px; }
+    .topbar .couple { display: flex; align-items: center; gap: 9px; }
+    .couple-avatars { display: flex; align-items: center; padding-right: 2px; }
+    .mini-avatar { width: 35px; height: 35px; display: grid; place-items: center; border: 2px solid white; border-radius: 12px; background: #f5ebff; box-shadow: 0 4px 10px rgba(71,53,101,.12); }
+    .couple-avatars .mini-avatar + .mini-avatar { margin-left: -8px; background: #fff0e6; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 999px; background: white; color: var(--purple-dark); font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgba(73,54,103,.08); }
+    .home-screen { padding: 0 16px 95px; background: linear-gradient(180deg,#ece7ff 0%,#f8f4ff 57%,#fff9ef 100%); }
+    .room { position: relative; height: 510px; overflow: hidden; margin: 0 -16px; border-bottom: 0; background: #b98d73 url("assets/hipaw-room-furnished-2x.png") center 31% / cover no-repeat; image-rendering: pixelated; }
+    .room::before { display: none; }
+    .room::after { content: ""; position: absolute; z-index: 4; right: 0; bottom: 0; left: 0; height: 130px; pointer-events: none; background: linear-gradient(180deg, rgba(236,231,255,0) 0%, rgba(236,231,255,.42) 46%, #ece7ff 100%); }
+    .window { position: absolute; top: 34px; left: 28px; width: 105px; height: 92px; border: 9px solid #fff7e6; box-shadow: 0 0 0 4px #987fca; background: linear-gradient(#9cd7eb 0 55%, #a9dfbd 55%); }
+    .window::before, .window::after { content:""; position:absolute; background:#fff7e6; }
+    .window::before { width: 5px; height: 100%; left: 45px; }
+    .window::after { height: 5px; width: 100%; top: 38px; }
+    .plant { position: absolute; right: 30px; bottom: 42px; font-size: 56px; }
+    .rug { position: absolute; left: 50%; bottom: 25px; transform: translateX(-50%); width: 250px; height: 65px; border-radius: 50%; background: #f0ddbf; border: 5px solid #c89dbe; }
+    .nest { position: absolute; z-index: 5; left: 50%; bottom: 50px; transform: translateX(-50%); width: 140px; height: 45px; border-radius: 50%; background: #c89255; box-shadow: inset 0 10px #e8bc7d, 0 7px 0 #a86d3d; }
+    .egg { position: absolute; z-index: 6; left: 50%; bottom: 157px; transform: translateX(-50%); width: 162px; height: 162px; background: url("assets/hipaw-egg-shiba-intact.png") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(86,58,54,.08)); }
+    .egg.crack1 { background-image: url("assets/hipaw-egg-shiba-crack1.png"); }
+    .egg.crack2 { background-image: url("assets/hipaw-egg-shiba-crack2.png"); }
+    .egg.ready { background-image: url("assets/hipaw-egg-shiba-ready.png"); }
+    .egg.ready { animation: wobble .7s infinite alternate ease-in-out; }
+    @keyframes wobble { from { transform: translateX(-50%) rotate(-3deg); } to { transform: translateX(-50%) rotate(3deg); } }
+    .pet { position: absolute; z-index: 7; left: 50%; bottom: 192px; transform: translateX(-50%); width: 126px; height: 132px; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(76,49,59,.13)); animation: petFloat 2.5s infinite alternate ease-in-out; }
+    @keyframes petFloat { to { transform: translate(-50%, -5px) rotate(2deg); } }
+    .room-caption { position:absolute; z-index:9; top: 18px; left: 18px; padding: 9px 14px; border-radius: 16px; background: linear-gradient(135deg,#7d5ae4,#9c70f2); color:white; font-size: 14px; font-weight: 900; box-shadow: 0 7px 17px rgba(79,54,150,.25); }
+    .room-couple { position: absolute; z-index: 10; left: 50%; bottom: 111px; transform: translateX(-50%); display: flex; gap: 110px; }
+    .room-person { display: grid; justify-items: center; gap: 2px; color: #4a4057; font-size: 11px; font-weight: 900; }
+    .room-person-avatar { position: relative; width: 52px; height: 52px; border: 3px solid white; border-radius: 16px; background-color: rgba(255,255,255,.94); background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; box-shadow: 0 7px 16px rgba(65,45,72,.19); image-rendering: pixelated; }
+    .room-person-avatar.male { background-position: -3px center; }
+    .room-person-avatar.female { background-position: calc(100% + 1px) center; }
+    .room-person-avatar.waiting { display: grid; place-items: center; background-image: none; color: #8b71d9; font-size: 28px; }
+    .room-person-label { min-width: 42px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.92); text-align: center; box-shadow: 0 4px 10px rgba(65,45,72,.12); }
+    .home-progress-card { position: relative; z-index: 9; margin: -96px 0 12px; padding: 16px 18px 17px; border: 1px solid rgba(139,113,217,.12); border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 9px 24px rgba(73,54,103,.07); }
+    .home-progress-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: #4a4354; font-size: 15px; font-weight: 800; }
+    .home-progress-head strong { color: #2f2938; font-size: 20px; }
+    .home-progress-track { height: 10px; overflow: hidden; border-radius: 999px; background: #f0edf4; }
+    .home-progress-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#7d56e7,#a269ee); transition: width .3s; }
+    .home-action-card { position: relative; padding: 23px 20px 21px; border: 1px solid rgba(139,113,217,.12); border-radius: 25px; background: rgba(255,255,255,.97); text-align: center; box-shadow: 0 10px 28px rgba(73,54,103,.08); }
+    .home-action-card::before { content: "✦"; position: absolute; top: 18px; left: 18px; color: #8f61ec; font-size: 23px; }
+    .home-action-card .eyebrow { margin-bottom: 7px; text-align: center; }
+    .home-action-card h2, .home-action-card h3 { margin: 3px 18px 8px; color: #292431; font-size: 23px; line-height: 1.3; }
+    .home-action-card p { margin: 0; color: #928b9b; font-size: 13px; }
+    .home-action-card .btn { min-height: 58px; margin-top: 19px; border-radius: 22px; background: linear-gradient(135deg,#8058e9,#9c69ed); font-size: 17px; box-shadow: 0 8px 0 #6d4ec1; }
+    .naming-state .home-progress-card { margin-bottom: 8px; padding: 10px 16px 11px; border-radius: 20px; }
+    .naming-state .home-progress-head { margin-bottom: 6px; font-size: 14px; }
+    .naming-state .home-progress-head strong { font-size: 18px; }
+    .naming-state .home-progress-track { height: 8px; }
+    .naming-state .home-action-card { padding: 14px 18px 16px; border-radius: 23px; }
+    .naming-state .home-action-card::before { top: 13px; left: 16px; font-size: 20px; }
+    .naming-state .home-action-card .eyebrow { margin-bottom: 3px; }
+    .naming-state .home-action-card h2 { margin: 2px 24px 4px; font-size: 20px; }
+    .naming-state .home-action-card .trait-row { margin: 6px 0; }
+    .naming-state .home-action-card .field { margin: 8px 0 10px; }
+    .naming-state .home-action-card .field label { margin-bottom: 5px; }
+    .naming-state .home-action-card input { height: 48px; }
+    .naming-state .home-action-card .btn { min-height: 50px; margin-top: 4px; border-radius: 18px; box-shadow: 0 6px 0 #6d4ec1; }
+    .hatch-reveal-overlay { position: absolute; z-index: 75; inset: 0 0 76px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 70px 18px 18px; background: linear-gradient(180deg,rgba(66,46,95,.42),rgba(55,39,78,.62)), url("assets/hipaw-room-furnished-2x.png") center / cover no-repeat; backdrop-filter: blur(4px); }
+    .hatch-reveal-card { flex: 0 0 500px; min-height: 0; max-height: calc(100% - 71px); display: flex; flex-direction: column; align-items: center; padding: 17px 18px 15px; border: 2px solid rgba(255,255,255,.72); border-radius: 29px; background: rgba(255,253,248,.96); box-shadow: 0 20px 50px rgba(34,24,51,.3), inset 0 0 0 1px #e8dfec; text-align: center; }
+    .hatch-reveal-heart { color: #a889ed; font-size: 29px; line-height: 1; }
+    .hatch-reveal-card h2 { margin: 4px 0 8px; color: #302552; font-size: 26px; }
+    .hatch-reveal-tags { display: flex; gap: 10px; justify-content: center; }
+    .hatch-reveal-tag { padding: 8px 17px; border-radius: 14px; background: #ffd8e4; color: #e16b93; font-size: 15px; font-weight: 900; }
+    .hatch-reveal-tag:nth-child(2) { background: #e8ddff; color: #7654d5; }
+    .hatch-reveal-pet { flex: 0 0 166px; width: 174px; min-height: 166px; max-height: 166px; margin: 2px auto; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; image-rendering: pixelated; }
+    .hatch-insight { width: 100%; display: grid; grid-template-columns: 50px minmax(0,1fr); align-items: center; gap: 10px; margin-top: auto; padding: 11px 13px; border: 1px solid #e8e0e8; border-radius: 18px; background: rgba(255,255,255,.8); text-align: left; }
+    .hatch-insight-avatar { width: 48px; height: 48px; border-radius: 50%; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; background-position: -2px center; image-rendering: pixelated; }
+    .hatch-insight b { display: block; margin-bottom: 3px; color: #4b405d; font-size: 13px; }
+    .hatch-insight p { margin: 0; color: #7f7689; font-size: 11px; line-height: 1.6; }
+    .hatch-name-btn { width: 100%; min-height: 57px; border: 0; border-radius: 19px; background: linear-gradient(135deg,#7956e4,#8f61df); color: white; cursor: pointer; font-size: 18px; font-weight: 900; box-shadow: 0 7px 0 #6546bd; }
+    .pet-naming-screen { position: relative; padding: 35px 20px 96px; overflow-y: auto; background: radial-gradient(circle at 85% 18%,rgba(234,224,255,.7),transparent 26%), linear-gradient(180deg,#fff 0%,#fbf9ff 62%,#fffaf1 100%); }
+    .pet-naming-page { min-height: 100%; display: flex; flex-direction: column; align-items: stretch; }
+    .naming-back { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #e2dbee; border-radius: 15px; background: rgba(255,255,255,.9); color: #382c5b; cursor: pointer; font-size: 28px; box-shadow: 0 5px 14px rgba(76,57,107,.06); }
+    .naming-page-title { margin: 12px 0 2px; color: #302454; font-size: 28px; line-height: 1.25; text-align: center; }
+    .naming-proposal-label { margin: 12px 0 0; color: #302454; font-size: 21px; text-align: center; }
+    .naming-proposed-name { margin: 3px 0 0; color: #7654d5; font-size: 43px; line-height: 1.15; text-align: center; text-shadow: 0 3px 0 #e8dfff; }
+    .naming-pet-wrap { position: relative; width: 260px; height: 252px; margin: 5px auto 1px; }
+    .naming-pet-art { position: absolute; inset: 0; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; image-rendering: pixelated; }
+    .naming-pet-wrap::after { content: "♥"; position: absolute; top: 35px; right: 13px; width: 43px; height: 38px; display: grid; place-items: center; border: 2px solid #d7c9f2; border-radius: 14px 14px 14px 5px; background: white; color: #8b6add; font-size: 22px; box-shadow: 0 7px 18px rgba(81,57,124,.1); }
+    .pet-name-form { margin-top: 2px; }
+    .pet-name-form label { display: block; margin-bottom: 8px; color: #3f3651; font-size: 14px; font-weight: 800; }
+    .pet-name-input-wrap { position: relative; }
+    .pet-name-input-wrap input { height: 58px; padding-right: 48px; border: 2px solid #8a65e2; border-radius: 17px; font-size: 20px; font-weight: 700; }
+    .pet-name-clear { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #d8d1df; color: white; cursor: pointer; font-size: 18px; }
+    .naming-help { margin: 8px 3px 13px; color: #8b8296; font-size: 12px; }
+    .naming-primary, .naming-secondary { width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: linear-gradient(135deg,#7956e4,#8e61dc); color: white; cursor: pointer; font-size: 18px; font-weight: 900; box-shadow: 0 6px 0 #6749bf; }
+    .naming-secondary { margin-bottom: 12px; border: 2px solid #7654d5; background: white; color: #7654d5; box-shadow: none; }
+    .naming-status-card { display: grid; grid-template-columns: 45px minmax(0,1fr); align-items: center; gap: 10px; margin-top: 15px; padding: 10px 13px; border: 1px solid #e8e1ed; border-radius: 18px; background: rgba(255,255,255,.86); color: #554c63; font-size: 13px; font-weight: 800; }
+    .naming-status-avatar { width: 43px; height: 43px; border-radius: 50%; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; background-position: -2px center; image-rendering: pixelated; }
+    .naming-confirm-note { margin: 16px 0 0; color: #786f86; font-size: 13px; text-align: center; }
+    .naming-confirmed-mark { width: 72px; height: 72px; display: grid; place-items: center; margin: 14px auto 0; border-radius: 50%; background: #e9f7ef; color: #3e9a68; font-size: 37px; font-weight: 900; }
+    .match-gate { cursor: pointer; }
+    .empty-nest-note { position: absolute; z-index: 8; left: 50%; bottom: 105px; transform: translateX(-50%); padding: 7px 11px; border-radius: 999px; background: rgba(255,255,255,.88); color: var(--muted); font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 5px 14px rgba(71,53,101,.1); }
+    .match-status-card { position: relative; display: block; padding: 18px; background: rgba(255,255,255,.92); border: 1px solid rgba(139,113,217,.14); border-radius: var(--radius); cursor: pointer; text-align: left; box-shadow: 0 10px 28px rgba(77,59,112,.08); }
+    .match-status-card h3 { margin: 4px 0 7px; font-size: 17px; line-height: 1.35; }
+    .match-status-card p { margin: 0; color: var(--muted); font-size: 12px; }
+    .match-status-card .btn { margin-top: 18px; font-size: 16px; }
+    .match-overlay { position: absolute; z-index: 70; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(49,42,61,.46); backdrop-filter: blur(5px); }
+    .match-modal { position: relative; width: 100%; max-height: calc(100% - 28px); overflow: auto; padding: 25px 22px 22px; border: 1px solid rgba(139,113,217,.24); border-radius: 28px; background: #fffdfa; text-align: center; box-shadow: 0 24px 70px rgba(42,33,57,.28); }
+    .modal-close { position: absolute; top: 13px; right: 13px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f0ebf5; color: #746b7f; cursor: pointer; font-size: 21px; line-height: 1; }
+    .modal-egg { width: 86px; height: 86px; margin: 0 auto 10px; background: url("assets/hipaw-egg-shiba-intact.png") center / contain no-repeat; image-rendering: pixelated; }
+    .match-modal h2 { margin-bottom: 18px; font-size: 19px; }
+    .match-modal input { height: 56px; border: 2px solid #b3acb7; border-radius: 18px; text-align: center; font-size: 16px; }
+    .match-modal .auto-tip { margin: 7px 0 18px; color: #a099a7; font-size: 10px; }
+    .own-code { margin: 8px 0 15px; }
+    .own-code > span { display: block; margin-bottom: 4px; font-size: 13px; }
+    .own-code-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .own-code strong { font-size: 29px; letter-spacing: .08em; color: #292431; }
+    .copy-link { border: 0; padding: 7px; background: transparent; color: var(--purple-dark); cursor: pointer; font-weight: 800; }
+    .match-invite { margin: 0 0 17px; font-size: 13px; color: #5c5465; }
+    .event-card { position: relative; margin-top: -3px; }
+    .progress { height: 8px; overflow: hidden; border-radius: 999px; background: #ede8f3; }
+    .progress > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--purple), #c28add); transition: width .3s; }
+    .relay { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; margin: 14px 0; text-align: center; }
+    .relay .person { padding: 10px 5px; border-radius: 14px; background: #f5f1fb; font-size: 12px; }
+    .relay .person.done { background: #e4f5eb; color: #397a5c; font-weight: 800; }
+    .relay .arrow { color: var(--purple); }
+    .bottom-tabs { position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4,1fr); height: 76px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid #e9e2eb; background: rgba(255,253,250,.97); box-shadow: 0 -9px 28px rgba(64,49,88,.06); backdrop-filter: blur(12px); }
+    .tab { border: 0; background: transparent; border-radius: 14px; color: #9c95ae; cursor: pointer; font-size: 11px; font-weight: 800; }
+    .tab-icon { display: grid; place-items: center; height: 29px; margin-bottom: 1px; }
+    .tab-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+    .tab.active { color: #7654d5; background: transparent; }
+    .screen.with-tabs.messages-screen { height: 100%; min-height: 100%; padding: 0; overflow: hidden; background: #fffdfa; }
+    .chat-page { height: 100%; display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding-bottom: 76px; background: linear-gradient(180deg,#fffdfa 0%,#fffcf7 100%); }
+    .chat-header { min-height: 91px; display: grid; grid-template-columns: 42px minmax(0,1fr) 55px; align-items: end; padding: 39px 13px 10px; border-bottom: 1px solid #ece7e2; background: rgba(255,253,250,.97); }
+    .chat-back { width: 36px; height: 36px; display: grid; place-items: center; align-self: end; border: 0; background: transparent; color: #342958; cursor: pointer; font-size: 29px; line-height: 1; }
+    .chat-title { overflow: hidden; padding-bottom: 6px; color: #1f1b28; font-size: 17px; font-weight: 900; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-pet-badge { position: relative; width: 48px; height: 48px; justify-self: end; background: url("assets/hipaw-profile-puppy.png") center / 170% no-repeat; image-rendering: pixelated; }
+    .chat-pet-badge.egg-badge { background-image: url("assets/hipaw-egg-shiba-intact.png"); background-size: contain; }
+    .chat-pet-badge span { position: absolute; left: -8px; bottom: -1px; padding: 2px 6px; border-radius: 999px; background: linear-gradient(135deg,#9c7be8,#7c5dd0); color: white; font-size: 8px; white-space: nowrap; box-shadow: 0 3px 8px rgba(90,65,154,.18); }
+    .chat-list { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding: 17px 17px 18px; scrollbar-width: none; }
+    .chat-list::-webkit-scrollbar { display: none; }
+    .chat-message { display: flex; align-items: flex-start; gap: 8px; }
+    .chat-message.me { flex-direction: row-reverse; }
+    .chat-avatar { flex: 0 0 auto; width: 38px; height: 38px; border: 2px solid white; border-radius: 50%; background-color: #f5efff; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; box-shadow: 0 3px 10px rgba(65,45,72,.13); image-rendering: pixelated; }
+    .chat-avatar.male { background-position: -2px center; }
+    .chat-avatar.female { background-position: calc(100% + 1px) center; }
+    .chat-avatar.pet-avatar { width: 44px; height: 44px; border: 0; border-radius: 0; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; box-shadow: none; }
+    .chat-avatar.pet-avatar.egg-avatar { background-image: url("assets/hipaw-egg-shiba-intact.png"); background-size: contain; }
+    .chat-message-body { max-width: calc(100% - 52px); }
+    .chat-message.me .chat-message-body { display: grid; justify-items: end; }
+    .chat-sender { margin: 0 3px 4px; color: #686072; font-size: 11px; }
+    .chat-message.pet-msg .chat-sender { color: #7654d5; font-weight: 800; }
+    .bubble { width: fit-content; max-width: 272px; padding: 11px 13px; border: 1px solid #ece6e2; border-radius: 8px 17px 17px 17px; background: white; color: #282331; box-shadow: 0 5px 16px rgba(71,53,101,.05); font-size: 14px; line-height: 1.5; }
+    .chat-message.me .bubble { border-color: #dfd4f5; border-radius: 17px 8px 17px 17px; background: linear-gradient(135deg,#eee7ff,#f8f4ff); }
+    .chat-message.pet-msg .bubble { position: relative; border-color: #d8c9f2; background: linear-gradient(135deg,#f0e8ff,#e8dcfb); }
+    .chat-message.pet-msg .bubble::after { content: "🐾"; position: absolute; right: 8px; bottom: 5px; color: #8c6ddb; font-size: 12px; opacity: .75; }
+    .chat-meta { display: flex; align-items: center; gap: 7px; margin: 4px 4px 0; color: #96909b; font-size: 10px; }
+    .chat-message.me .chat-meta { justify-content: flex-end; }
+    .chat-task-card { width: calc(100% - 52px); margin: -5px 0 0 52px; padding: 12px; border: 1px solid #eadcc2; border-radius: 18px; background: linear-gradient(145deg,#fffaf0,#fff5e5); box-shadow: 0 7px 20px rgba(112,81,48,.08); }
+    .chat-task-time { margin: -10px 0 0 56px; color: #96909b; font-size: 10px; }
+    .chat-task-head { display: grid; grid-template-columns: 40px minmax(0,1fr) 18px; align-items: center; gap: 8px; margin-bottom: 9px; }
+    .chat-task-gift { font-size: 30px; }
+    .chat-task-head h4 { margin: 0 0 2px; color: #302738; font-size: 15px; }
+    .chat-task-head p { margin: 0; color: #807887; font-size: 11px; }
+    .chat-task-spark { align-self: start; color: #d7a85b; font-size: 18px; }
+    .chat-task-person { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; min-height: 43px; padding: 5px 8px; border-top: 1px solid #eee4d7; background: rgba(255,255,255,.72); color: #4b4351; font-size: 12px; }
+    .chat-task-person:first-of-type { border-radius: 12px 12px 0 0; }
+    .chat-task-person:nth-of-type(2) { border-radius: 0 0 12px 12px; }
+    .chat-task-mini-avatar { width: 30px; height: 30px; border-radius: 50%; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; image-rendering: pixelated; }
+    .chat-task-mini-avatar.male { background-position: -1px center; }
+    .chat-task-mini-avatar.female { background-position: calc(100% + 1px) center; }
+    .chat-task-status { display: flex; align-items: center; gap: 5px; color: #77707d; font-size: 10px; }
+    .chat-task-status i { width: 13px; height: 13px; border: 1.5px solid #8a6dd6; border-radius: 50%; }
+    .chat-task-status.done i { display: grid; place-items: center; border-color: #8a6dd6; background: #8a6dd6; color: white; }
+    .chat-task-status.done i::after { content: "✓"; font-size: 8px; }
+    .chat-task-card .btn { min-height: 40px; margin-top: 9px; padding: 8px 12px; border-radius: 13px; box-shadow: none; font-size: 13px; }
+    .chat-task-card .btn.waiting { background: #efe8ff; color: #7654d5; opacity: 1; }
+    .chat-compose-shell { display: grid; grid-template-columns: auto minmax(0,1fr) 36px; align-items: center; gap: 7px; min-height: 66px; padding: 9px 12px 10px; border-top: 1px solid #ece6e1; background: rgba(255,253,250,.98); }
+    .mention-chip { height: 40px; border: 0; border-radius: 18px; padding: 0 12px; background: #efe8ff; color: #7654d5; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .chat-compose { position: relative; }
+    .chat-compose input { height: 42px; padding: 0 42px 0 13px; border: 1px solid #ddd6df; border-radius: 21px; font-size: 13px; }
+    .chat-emoji { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; color: #68616f; cursor: pointer; font-size: 20px; }
+    .chat-plus { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid #68616f; border-radius: 50%; background: transparent; color: #68616f; cursor: pointer; font-size: 24px; line-height: 1; }
+    .tasks-screen { padding: 40px 18px 96px; overflow-y: auto; background: linear-gradient(180deg,#faf8ff 0%,#fffdfa 52%,#fff9ef 100%); }
+    .task-page { color: #342a53; }
+    .task-page-header { display: flex; align-items: center; justify-content: space-between; margin: 0 3px 17px; }
+    .task-page-header h1 { margin: 0; color: #2f2454; font-size: 31px; line-height: 1; letter-spacing: -.04em; }
+    .task-calendar { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #e2daef; border-radius: 16px; background: rgba(255,255,255,.92); color: #443766; box-shadow: 0 5px 15px rgba(70,52,109,.08); }
+    .task-calendar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .today-task-card { padding: 15px 14px 14px; border: 1.5px solid #e0d9ed; border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 9px 25px rgba(68,49,101,.08); }
+    .task-hero { min-height: 137px; display: grid; grid-template-columns: 126px minmax(0,1fr); align-items: center; gap: 9px; padding: 2px 5px 9px; }
+    .task-visual-wrap { position: relative; height: 124px; display: grid; place-items: center; }
+    .task-visual-wrap::after { content: "✦"; position: absolute; top: 18px; right: 3px; color: #f2c66f; font-size: 20px; }
+    .task-main-visual { width: 122px; height: 122px; background-position: center; background-repeat: no-repeat; background-size: contain; image-rendering: pixelated; }
+    .task-main-visual.task-egg { background-image: url("assets/hipaw-egg-shiba-intact.png"); }
+    .task-main-visual.task-egg.crack1 { background-image: url("assets/hipaw-egg-shiba-crack1.png"); }
+    .task-main-visual.task-egg.crack2 { background-image: url("assets/hipaw-egg-shiba-crack2.png"); }
+    .task-main-visual.task-egg.ready { background-image: url("assets/hipaw-egg-shiba-ready.png"); }
+    .task-main-visual.puppy { width: 116px; height: 116px; background-image: url("assets/hipaw-profile-puppy.png"); background-size: 172%; }
+    .task-hero-copy h2 { margin: 0 0 8px; color: #2f2454; font-size: 24px; line-height: 1.2; }
+    .task-hero-copy p { margin: 0; color: #8d849b; font-size: 13px; line-height: 1.7; }
+    .task-progress-row { display: grid; grid-template-columns: minmax(0,1fr) 38px; align-items: center; gap: 10px; margin: 3px 3px 14px; }
+    .task-progress-track { height: 10px; overflow: hidden; border-radius: 999px; background: #eee8f8; box-shadow: inset 0 1px 2px rgba(74,54,109,.08); }
+    .task-progress-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8b65e5,#ad84ef); transition: width .25s ease; }
+    .task-progress-row strong { color: #352b56; font-size: 18px; text-align: right; }
+    .task-people { overflow: hidden; border: 1px solid #ebe5f0; border-radius: 18px; background: #fff; }
+    .task-person-row { min-height: 58px; display: grid; grid-template-columns: 43px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 7px 12px; border-bottom: 1px solid #ece7f0; }
+    .task-person-row:last-child { border-bottom: 0; }
+    .task-person-avatar { width: 41px; height: 41px; border: 2px solid white; border-radius: 50%; background-color: #efe9ff; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; box-shadow: 0 0 0 1px #e7dff3; image-rendering: pixelated; }
+    .task-person-avatar.male { background-position: -2px center; }
+    .task-person-avatar.female { background-position: calc(100% + 1px) center; }
+    .task-person-row b { font-size: 16px; }
+    .task-person-state { color: #7654d5; font-size: 13px; font-weight: 800; }
+    .task-person-state.done { color: #45a66f; }
+    .task-person-state.waiting { color: #e09148; }
+    .task-primary-btn { width: 100%; min-height: 52px; margin-top: 12px; border: 0; border-radius: 16px; background: linear-gradient(135deg,#7955e5,#8f64dc); color: white; cursor: pointer; font-size: 17px; font-weight: 900; box-shadow: 0 6px 0 #6848c4; }
+    .task-choice-note, .task-result-note { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 9px 13px; border-radius: 14px; background: linear-gradient(135deg,#f2ecff,#ece4ff); color: #514865; font-size: 13px; }
+    .task-choice-note span:last-child { font-size: 25px; }
+    .task-result-note { justify-content: center; background: #e8f7ef; color: #39805c; font-weight: 800; }
+    .task-remind-btn, .task-next-btn { width: 100%; min-height: 52px; margin-top: 15px; border: 2px solid #7654d5; border-radius: 17px; background: rgba(255,255,255,.88); color: #7654d5; cursor: pointer; font-size: 17px; font-weight: 900; }
+    .task-wait-hint { margin: 14px 0 0; color: #7f758c; font-size: 13px; text-align: center; }
+    .task-completed-section { margin-top: 18px; }
+    .task-completed-section h3 { margin: 0 0 10px 4px; color: #31284b; font-size: 19px; }
+    .task-completed-list { overflow: hidden; border: 1px solid #e3dceb; border-radius: 20px; background: rgba(255,255,255,.9); box-shadow: 0 6px 18px rgba(72,54,100,.05); }
+    .task-completed-item { min-height: 62px; display: grid; grid-template-columns: 45px minmax(0,1fr) 32px; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #ebe5ef; }
+    .task-completed-item:last-child { border-bottom: 0; }
+    .task-completed-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: #eee7ff; font-size: 24px; }
+    .task-completed-copy b { display: block; margin-bottom: 2px; color: #4b415e; font-size: 14px; }
+    .task-completed-copy span { color: #968da0; font-size: 11px; }
+    .task-completed-check { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: #8261df; color: white; font-size: 16px; font-weight: 900; }
+    .task-egg-art { width: 86px; height: 86px; background: url("assets/hipaw-egg-shiba-intact.png") center / contain no-repeat; image-rendering: pixelated; }
+    .task-egg-art.crack1 { background-image: url("assets/hipaw-egg-shiba-crack1.png"); }
+    .task-egg-art.crack2 { background-image: url("assets/hipaw-egg-shiba-crack2.png"); }
+    .task-egg-art.ready { background-image: url("assets/hipaw-egg-shiba-ready.png"); }
+    .inline-egg { display: inline-block; width: 22px; height: 22px; margin-right: 1px; background: url("assets/hipaw-egg-shiba-intact.png") center / contain no-repeat; vertical-align: -6px; image-rendering: pixelated; }
+    .egg-brand-mark { background: url("assets/hipaw-egg-shiba-intact.png") center / 92% no-repeat, linear-gradient(145deg,white,#f1eaff); image-rendering: pixelated; }
+    .task-body { padding: 16px; }
+    .trait-row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .trait { padding:7px 10px; border-radius:999px; background:#f0ebff; color:#6f55bb; font-size:12px; font-weight:800; }
+    .profile-head { text-align:center; padding:22px; }
+    .profile-head .avatar-pixel { width:82px; height:82px; display:grid; place-items:center; margin:0 auto 9px; border-radius:28px; background:#eee7ff; }
+    .my-page { margin-top: -3px; }
+    .my-page-title { margin: 0 0 16px 4px; color: #32255f; font-size: 31px; letter-spacing: -.04em; }
+    .my-companion-card { padding: 16px; border: 1.5px solid #cfc2f6; border-radius: 24px; background: linear-gradient(135deg, rgba(238,232,255,.98), rgba(251,248,255,.96)); box-shadow: 0 12px 30px rgba(92,67,151,.1); }
+    .my-owner-row { display: grid; grid-template-columns: 72px minmax(0,1fr) 30px; align-items: center; gap: 13px; }
+    .my-user-avatar { width: 72px; height: 72px; overflow: hidden; border: 2px solid rgba(255,255,255,.92); border-radius: 50%; background-color: #dce8ff; background-image: url("assets/hipaw-profile-avatars.png"); background-repeat: no-repeat; background-size: 205% auto; box-shadow: 0 0 0 2px #aec1e9; image-rendering: pixelated; }
+    .my-user-avatar.male { background-position: -4px center; }
+    .my-user-avatar.female { background-position: calc(100% + 1px) center; }
+    .my-owner-copy { min-width: 0; }
+    .my-owner-copy h2 { overflow: hidden; margin: 0 0 5px; font-size: 21px; text-overflow: ellipsis; white-space: nowrap; }
+    .my-owner-copy p { overflow: hidden; margin: 0; color: #716987; font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+    .my-card-heart { color: #9b7bea; font-size: 25px; text-align: center; }
+    .my-card-divider { height: 1px; margin: 15px 0 12px; background: #d9d0f0; }
+    .my-pet-row { display: grid; grid-template-columns: 72px minmax(0,1fr) 24px; align-items: center; gap: 13px; }
+    .my-pet-avatar { width: 72px; height: 66px; background: url("assets/hipaw-profile-puppy.png") center / 172% no-repeat; image-rendering: pixelated; }
+    .my-pet-avatar.pet-egg-state { display: grid; place-items: center; background: none; }
+    .my-pet-egg { width: 64px; height: 64px; background: url("assets/hipaw-egg-shiba-intact.png") center / contain no-repeat; image-rendering: pixelated; }
+    .my-pet-egg.crack1 { background-image: url("assets/hipaw-egg-shiba-crack1.png"); }
+    .my-pet-egg.crack2 { background-image: url("assets/hipaw-egg-shiba-crack2.png"); }
+    .my-pet-egg.ready { background-image: url("assets/hipaw-egg-shiba-ready.png"); }
+    .my-pet-copy h3 { margin: 0 0 8px; font-size: 17px; }
+    .my-tags { display: flex; gap: 8px; }
+    .my-tag { padding: 6px 12px; border-radius: 999px; background: #f7dcea; color: #df6f9c; font-size: 12px; font-weight: 800; }
+    .my-tag:nth-child(2) { background: #e9e1ff; color: #7654d5; }
+    .my-chevron { color: #665d79; font-size: 30px; font-weight: 300; line-height: 1; }
+    .my-menu-card { margin-top: 14px; padding: 0 16px; border: 1px solid #ece4e1; border-radius: 23px; background: rgba(255,255,255,.8); box-shadow: 0 8px 24px rgba(76,58,90,.05); }
+    .my-menu-row { width: 100%; min-height: 57px; display: grid; grid-template-columns: 30px 1fr 24px; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid #eee6e3; padding: 0; background: transparent; color: #403750; text-align: left; cursor: pointer; }
+    .my-menu-row:last-child { border-bottom: 0; }
+    .my-menu-row > span:nth-child(2) { font-size: 15px; font-weight: 700; }
+    .my-menu-icon { display: grid; place-items: center; color: #786d94; }
+    .my-menu-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .my-danger-card, .my-match-card { margin-top: 14px; padding: 0 16px; border: 1px solid #f0e4e3; border-radius: 21px; background: rgba(255,255,255,.8); box-shadow: 0 8px 24px rgba(76,58,90,.04); }
+    .my-danger-card .my-menu-row { color: #ec6d7f; }
+    .my-danger-card .my-menu-icon { color: #ec6d7f; }
+    .my-match-card { border-color: #ddd3f3; background: #f8f5ff; }
+    .my-match-card .my-menu-row, .my-match-card .my-menu-icon { color: var(--purple-dark); }
+    .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:12px; }
+    .stat { padding:11px 5px; border-radius:14px; background:#f7f3fb; text-align:center; }
+    .stat strong { display:block; font-size:20px; color:var(--purple-dark); }
+    .memory { background:linear-gradient(145deg,#fffdf7,#f3edff); }
+    .memory ul { margin:10px 0 0; padding-left:20px; color:#6f6879; font-size:13px; line-height:1.75; }
+    .success { color:#397a5c; background:#e9f7ef; border-radius:12px; padding:9px 11px; font-size:12px; }
+    .error-toast { position:absolute; z-index:40; left:16px; right:16px; top:42px; padding:11px 14px; border-radius:14px; background:#ffe8ec; border:1px solid #f2b8c3; color:#9a3f50; font-size:12px; font-weight:700; box-shadow:0 10px 24px rgba(103,46,57,.14); }
+    .profile-toast { top: auto; bottom: 155px; left: 50%; right: auto; width: max-content; max-width: calc(100% - 40px); transform: translateX(-50%); padding: 11px 18px; border: 0; border-radius: 999px; background: rgba(63,56,80,.94); color: white; font-size: 14px; box-shadow: 0 10px 26px rgba(54,43,76,.22); animation: toast-in .18s ease-out; }
+    @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+    .inspector { min-height: 760px; border: 1px solid rgba(93,73,132,.15); border-radius: 26px; background: rgba(255,255,255,.82); box-shadow: var(--shadow); overflow: hidden; backdrop-filter: blur(14px); }
+    .inspector-head { padding: 22px 24px 15px; border-bottom: 1px solid #ece6f1; }
+    .inspector-head h2 { margin: 4px 0; }
+    .scenario-tabs { display:flex; gap:7px; overflow:auto; padding:14px 20px; border-bottom:1px solid #ece6f1; }
+    .scenario-tabs button { flex:0 0 auto; border:1px solid #ded5ed; border-radius:999px; padding:7px 11px; background:white; color:#6f647d; cursor:pointer; font-size:12px; }
+    .scenario-tabs button:hover { border-color:var(--purple); color:var(--purple-dark); }
+    .inspector-body { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:18px 20px 24px; }
+    .panel { min-width:0; padding:16px; border-radius:18px; background:#f9f7fb; border:1px solid #ede8f1; }
+    .panel.wide { grid-column:1/-1; }
+    .panel h3 { display:flex; align-items:center; justify-content:space-between; }
+    .state-list { display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; margin-top:12px; font-size:12px; }
+    .state-list dt { color:var(--muted); }
+    .state-list dd { margin:0; font-weight:800; text-align:right; overflow:hidden; text-overflow:ellipsis; }
+    .action-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .action-grid button { border:1px solid #dcd2ed; border-radius:11px; padding:9px; background:white; color:#685695; cursor:pointer; font-size:11px; font-weight:700; }
+    .action-grid button:hover { background:#f0ebff; }
+    .log { max-height:220px; overflow:auto; margin:0; padding:0; list-style:none; font:11px/1.5 ui-monospace,SFMono-Regular,monospace; }
+    .log li { padding:7px 4px; border-bottom:1px dashed #ddd5e6; }
+    .log .reject { color:var(--danger); }
+    .notice { padding:10px 12px; border-radius:13px; background:#fff6dc; border:1px solid #eadbaa; color:#79662d; font-size:12px; line-height:1.55; }
+    .scenario-copy { margin:10px 0 0; color:#736a7c; font-size:13px; line-height:1.6; }
+    code { padding:2px 5px; border-radius:6px; background:#eee9f4; }
+    @media (max-width: 950px) {
+      .workspace { grid-template-columns:1fr; padding:16px; }
+      .phone-wrap { position:static; }
+      .phone { max-height:none; }
+      .inspector { width:min(100%,600px); justify-self:center; }
+    }
+    @media (max-width: 460px) {
+      .prototype-banner { position:relative; text-align:center; }
+      .workspace { display:block; padding:0; }
+      .phone { width:100%; height:844px; max-height:none; border:0; border-radius:0; }
+      .phone::before { display:none; }
+      .screen { padding-top:22px; }
+      .screen.with-tabs.messages-screen { padding:0; }
+      .screen.with-tabs.tasks-screen { padding:38px 18px 96px; }
+      .access-screen { padding:70px 26px 34px; }
+      .profile-screen { padding:22px 20px 26px; }
+      .inspector { border-radius:0; }
+      .inspector-body { grid-template-columns:1fr; }
+      .panel.wide { grid-column:auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="prototype-banner"><b>交互验证原型</b><span>· 所有关系、Agent 回复和进度仅保存在当前页面内存中</span></div>
+  <main class="workspace">
+    <section class="phone-wrap" aria-label="HiPaw 手机原型">
+      <div class="phone"><div id="app"></div></div>
+    </section>
+    <aside class="inspector" aria-label="验证控制台">
+      <div class="inspector-head">
+        <div class="eyebrow">HiPaw MVP Validation</div>
+        <h2>产品验证控制台</h2>
+        <p class="muted small">左侧按真实用户路径操作；这里可快速装载场景、模拟异步另一半和检查边界。</p>
+      </div>
+      <div class="scenario-tabs" id="scenarioTabs"></div>
+      <div class="inspector-body">
+        <section class="panel wide">
+          <h3>当前验证场景 <span class="pill" id="scenarioName">完整主线</span></h3>
+          <p class="scenario-copy" id="scenarioCopy"></p>
+        </section>
+        <section class="panel">
+          <h3>状态快照</h3>
+          <dl class="state-list" id="stateList"></dl>
+        </section>
+        <section class="panel">
+          <h3>自由操作</h3>
+          <div class="action-grid" id="actionGrid"></div>
+        </section>
+        <section class="panel wide">
+          <h3>动作记录 <button class="btn ghost small-btn" data-console="reset">重置原型</button></h3>
+          <ol class="log" id="actionLog"></ol>
+        </section>
+        <section class="panel wide">
+          <div class="notice"><b>范围说明：</b>此 HTML 用来验证信息架构、状态流转和产品感觉。现有工程目前仅真实实现“匿名会话、创建/加入关系、一次异步接力、蛋壳首裂”；三日孵化、聊天 Agent、共同命名、孵化后养成与周回忆均为本页模拟。</div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ---------- 纯业务状态机：不读取、不写入 DOM ----------
+    const DEMO_ACCESS_CODE = 'HIPAW26';
+    const DEMO_MATCH_CODE = '827416';
+    const EVENTS = {
+      1: { title: '初次认识', prompt: '分享一个最近让你开心的小瞬间', reward: '蛋壳出现第一道裂纹' },
+      2: { title: '照顾接力', prompt: '选择一种方式，替对方照顾今天的蛋', reward: '蛋壳出现第二道裂纹' },
+      3: { title: '约会偏好', prompt: '选出你更想一起度过的周末', reward: '吸收共同偏好，准备孵化' }
+    };
+
+    const initialState = () => ({
+      screen: 'access', accessGranted: false, mode: null,
+      viewer: { nickname: '', gender: 'female' }, partner: { nickname: 'TA', gender: 'male' },
+      pairStatus: 'none', matchCode: DEMO_MATCH_CODE, matchModalOpen: false,
+      journeyDay: 1, streak: 0, petStage: 'none', petName: '', proposedName: '', hatchRevealOpen: false, namingPage: null,
+      traits: { warm: 0, curious: 0 }, intimacy: 0,
+      currentEvent: { day: 1, myDone: false, partnerDone: false, completed: false },
+      dailyEvent: { myDone: false, partnerDone: false, completed: false },
+      messages: [
+        { from: 'me', text: '今天下班路上看到超美的晚霞～', time: '18:32' },
+        { from: 'partner', text: '我也看到了！拍照发你啦', time: '18:33' },
+        { from: 'me', text: '周末想去露营，你有推荐的地方吗？', time: '18:34' },
+        { from: 'partner', text: '有的有的，我找找攻略～', time: '18:35' }
+      ],
+      weeklyMemory: null, activeTab: 'home', scenario: '完整主线',
+      lastChange: '等待输入内测码', lastError: '', actionLog: [{ ok: true, text: '原型已启动 · 输入 HIPAW26' }]
+    });
+
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const log = (state, text, ok = true) => {
+      state.actionLog.unshift({ ok, text });
+      state.actionLog = state.actionLog.slice(0, 50);
+      state.lastChange = ok ? text : state.lastChange;
+      state.lastError = ok ? '' : text;
+      return state;
+    };
+    const reject = (state, reason) => log(state, `拒绝：${reason}`, false);
+
+    function reducer(previous, action) {
+      const state = clone(previous);
+      switch (action.type) {
+        case 'RESET': return initialState();
+        case 'ACCESS':
+          if ((action.code || '').trim().toUpperCase() !== DEMO_ACCESS_CODE) return reject(state, '内测码不正确（体验码 HIPAW26）');
+          state.accessGranted = true; state.screen = 'profile'; state.mode = 'onboarding';
+          return log(state, '内测码验证通过，进入个人资料页');
+        case 'BACK_ACCESS':
+          state.screen = 'access'; state.mode = null;
+          return log(state, '返回内测码页面');
+        case 'CHOOSE_MODE':
+          state.mode = action.mode;
+          state.screen = action.mode === 'creator' ? 'profile' : 'join-code';
+          return log(state, action.mode === 'creator' ? '选择创建关系' : '选择输入匹配码加入');
+        case 'ACCEPT_JOIN_CODE':
+          if ((action.code || '').trim() !== DEMO_MATCH_CODE) return reject(state, '匹配码无效（体验码 827416）');
+          state.screen = 'profile'; state.mode = 'joiner';
+          return log(state, '匹配码有效，继续完善资料');
+        case 'SUBMIT_PROFILE': {
+          const nickname = (action.nickname || '').trim();
+          if (!nickname) return reject(state, '请先填写昵称');
+          state.viewer = { nickname, gender: action.gender || 'female' };
+          state.partner = { nickname: 'TA', gender: action.gender === 'female' ? 'male' : 'female' };
+          state.pairStatus = 'unpaired'; state.petStage = 'none'; state.screen = 'app'; state.activeTab = 'home';
+          return log(state, `${nickname} 进入 HiPaw，当前尚未匹配`);
+        }
+        case 'OPEN_MATCH_MODAL':
+          if (state.pairStatus === 'paired') return reject(state, '你们已经完成匹配');
+          state.matchModalOpen = true;
+          return log(state, '打开匹配弹窗');
+        case 'CLOSE_MATCH_MODAL':
+          state.matchModalOpen = false;
+          return log(state, '关闭匹配弹窗');
+        case 'PAIR_BY_CODE':
+          if ((action.code || '').trim() !== DEMO_MATCH_CODE) return reject(state, '对方匹配码无效（原型体验码 827416）');
+          state.partner = { nickname: '小宇', gender: state.viewer.gender === 'female' ? 'male' : 'female' };
+          state.pairStatus = 'paired'; state.petStage = 'egg'; state.matchModalOpen = false; state.activeTab = 'home';
+          state.journeyDay = 1; state.currentEvent = { day: 1, myDone: false, partnerDone: false, completed: false };
+          return log(state, '匹配成功，领取宠物蛋并进入孵化第 1 天');
+        case 'PARTNER_JOINED':
+          if (!['waiting','unpaired'].includes(state.pairStatus)) return reject(state, '当前没有等待加入的关系');
+          state.partner = { nickname: action.nickname || '小宇', gender: state.viewer.gender === 'female' ? 'male' : 'female' };
+          state.pairStatus = 'paired'; state.petStage = 'egg'; state.matchModalOpen = false; state.screen = 'app'; state.activeTab = 'home';
+          state.journeyDay = 1; state.currentEvent = { day: 1, myDone: false, partnerDone: false, completed: false };
+          return log(state, `${state.partner.nickname} 已加入，领取宠物蛋并进入孵化第 1 天`);
+        case 'NAV_TAB':
+          if (state.screen !== 'app') return reject(state, '进入 HiPaw 后才能切换主界面');
+          if (state.pairStatus !== 'paired' && ['messages','tasks'].includes(action.tab)) {
+            state.matchModalOpen = true;
+            return log(state, `使用${action.tab === 'messages' ? '消息' : '任务'}前需要先匹配`);
+          }
+          state.namingPage = null;
+          state.activeTab = action.tab;
+          return log(state, `切换到${({home:'家园',messages:'消息',tasks:'任务',profile:'我的'})[action.tab]}`);
+        case 'MY_CONTRIBUTE':
+          if (state.petStage === 'hatched') {
+            if (state.dailyEvent.completed) return reject(state, '今日共同任务已经完成');
+            if (state.dailyEvent.myDone) return reject(state, '你已经贡献过，正在等待 TA');
+            state.dailyEvent.myDone = true;
+            if (state.messages.some(message => message.kind === 'task-invite') && !state.messages.some(message => message.kind === 'task-received')) {
+              state.messages.push({ from: 'pet', kind: 'task-received', text: '我已经收到啦，等 TA 接力后再一起揭晓。', time: '刚刚' });
+            }
+            return log(state, '我完成了今日贡献，等待 TA 接力');
+          }
+          if (state.currentEvent.completed) return reject(state, '当前孵化事件已经完成');
+          if (state.currentEvent.myDone) return reject(state, '你已经完成本轮贡献');
+          state.currentEvent.myDone = true;
+          return log(state, `Day ${state.journeyDay}：我已贡献，等待 TA`);
+        case 'PARTNER_CONTRIBUTE':
+          if (state.petStage === 'hatched') {
+            if (!state.dailyEvent.myDone) return reject(state, '需要先由我完成贡献');
+            if (state.dailyEvent.partnerDone) return reject(state, 'TA 已经贡献过');
+            state.dailyEvent.partnerDone = true; state.dailyEvent.completed = true;
+            state.intimacy += 12; state.traits.warm += 5;
+            return log(state, 'TA 完成接力：亲密度 +12，温暖 +5');
+          }
+          if (!state.currentEvent.myDone) return reject(state, '异步接力必须先由我贡献');
+          if (state.currentEvent.partnerDone) return reject(state, 'TA 已经完成本轮贡献');
+          state.currentEvent.partnerDone = true; state.currentEvent.completed = true;
+          state.streak += 1; state.intimacy += 8; state.traits.warm += state.journeyDay === 2 ? 8 : 3; state.traits.curious += state.journeyDay === 3 ? 8 : 2;
+          state.petStage = state.journeyDay === 1 ? 'crack1' : state.journeyDay === 2 ? 'crack2' : 'ready';
+          return log(state, `TA 完成 Day ${state.journeyDay} 接力：${EVENTS[state.journeyDay].reward}`);
+        case 'REMIND_PARTNER': {
+          const event = state.petStage === 'hatched' ? state.dailyEvent : state.currentEvent;
+          if (!event.myDone) return reject(state, '完成自己的任务后才能提醒 TA');
+          if (event.partnerDone) return reject(state, 'TA 已经完成本轮任务');
+          return log(state, '已提醒 TA 完成今天的接力任务');
+        }
+        case 'NEXT_EVENT':
+          if (!state.currentEvent.completed) return reject(state, '双方完成当前事件后才能进入下一天');
+          if (state.journeyDay >= 3) return reject(state, '第三天完成后应进入孵化');
+          state.journeyDay += 1;
+          state.currentEvent = { day: state.journeyDay, myDone: false, partnerDone: false, completed: false };
+          return log(state, `进入 Day ${state.journeyDay}：${EVENTS[state.journeyDay].title}`);
+        case 'HATCH':
+          if (state.journeyDay < 3 || !state.currentEvent.completed || state.petStage !== 'ready') return reject(state, '必须完成三天共同事件才能孵化');
+          state.petStage = 'hatched'; state.traits.warm = Math.max(state.traits.warm, 16); state.traits.curious = Math.max(state.traits.curious, 12);
+          state.petName = ''; state.proposedName = ''; state.namingPage = null; state.hatchRevealOpen = true; state.activeTab = 'home';
+          return log(state, '宠物孵化！生成性格：温暖、好奇');
+        case 'OPEN_NAMING':
+          if (state.petStage !== 'hatched') return reject(state, '宠物孵化后才能进入命名');
+          state.hatchRevealOpen = false;
+          state.namingPage = state.petName ? 'confirmed' : state.proposedName ? 'waiting' : 'form';
+          return log(state, state.proposedName ? '查看共同命名进度' : '进入共同命名页');
+        case 'BACK_NAMING':
+          state.namingPage = null; state.activeTab = 'home';
+          return log(state, state.proposedName && !state.petName ? '返回家园，宠物名字显示为待确认' : '返回共同家园');
+        case 'CHANGE_NAME':
+          if (state.petName) return reject(state, '名字已确认，不能再次修改');
+          state.proposedName = ''; state.namingPage = 'form';
+          return log(state, '重新填写宠物名字');
+        case 'PROPOSE_NAME':
+          if (state.petStage !== 'hatched') return reject(state, '宠物孵化后才能共同命名');
+          if (state.petName) return reject(state, '宠物已经完成命名');
+          if (!(action.name || '').trim()) return reject(state, '请输入名字');
+          state.proposedName = action.name.trim();
+          state.namingPage = 'waiting';
+          return log(state, `我提议命名为「${state.proposedName}」，等待 TA 确认`);
+        case 'CONFIRM_NAME':
+          if (!state.proposedName) return reject(state, '需要先提出一个名字');
+          state.petName = state.proposedName;
+          state.namingPage = 'confirmed';
+          state.messages.push({ from: 'pet', text: `以后我就叫 ${state.petName} 啦！请多多关照～`, time: '18:36' });
+          return log(state, `TA 确认共同命名：${state.petName}`);
+        case 'SEND_MESSAGE': {
+          const text = (action.text || '').trim();
+          if (!text) return reject(state, '消息不能为空');
+          state.messages.push({ from: 'me', text, time: '刚刚' });
+          const petHandle = state.petName || 'Paw';
+          const mentioned = text.toLowerCase().includes(`@${petHandle}`.toLowerCase()) || text.includes('@宠物');
+          if (mentioned) {
+            const reply = state.petStage === 'hatched'
+              ? '要不要一起完成今天的小任务？我给你们准备好啦。'
+              : '我还在蛋里听着呢，等我们完成共同任务再见面吧～';
+            state.messages.push({ from: 'pet', kind: state.petStage === 'hatched' ? 'task-invite' : 'pet-note', text: reply, time: '刚刚' });
+            return log(state, `消息已发送，@${petHandle} 触发宠物介入`);
+          }
+          return log(state, '普通情侣消息已发送，宠物未介入');
+        }
+        case 'GENERATE_WEEKLY':
+          if (state.petStage !== 'hatched') return reject(state, '孵化后才会生成周回忆');
+          state.weeklyMemory = {
+            title: '我们的第一周', completed: state.streak + (state.dailyEvent.completed ? 1 : 0),
+            preference: '更喜欢安静、有陪伴感的周末', observation: `${state.petName || '宠物'} 发现：你们很擅长在忙碌后回应彼此`, suggestion: '下周一起完成一次「交换歌单」任务'
+          };
+          state.activeTab = 'profile';
+          return log(state, '第七天周回忆已生成');
+        case 'LOAD_SCENARIO': return loadScenario(action.name);
+        default: return reject(state, `未知动作 ${action.type}`);
+      }
+    }
+
+    function pairedBase(name) {
+      const s = initialState();
+      s.accessGranted = true; s.screen = 'app'; s.mode = 'creator'; s.viewer = { nickname:'小可', gender:'female' };
+      s.partner = { nickname:'小宇', gender:'male' }; s.pairStatus = 'paired'; s.petStage = 'egg'; s.scenario = name;
+      s.actionLog = [{ ok:true, text:`已装载场景：${name}` }]; s.lastError = '';
+      return s;
+    }
+    function loadScenario(name) {
+      if (name === '完整主线') { const s=initialState(); s.scenario=name; s.actionLog=[{ok:true,text:'从内测码开始验证完整主线'}]; return s; }
+      if (name === '异步接力') { const s=pairedBase(name); s.activeTab='tasks'; s.currentEvent.myDone=true; s.lastChange='我已贡献，等待 TA 异步接力'; return s; }
+      if (name === '宠物介入边界') { const s=pairedBase(name); s.petStage='hatched'; s.petName='Paw'; s.journeyDay=3; s.streak=3; s.activeTab='messages'; s.lastChange='分别发送普通消息与 @Paw 消息'; return s; }
+      if (name === '非法状态/边界') { const s=pairedBase(name); s.activeTab='home'; s.lastChange='尝试直接孵化、TA 抢跑或重复贡献'; return s; }
+      if (name === '第七天回忆') { const s=pairedBase(name); s.petStage='hatched'; s.petName='Mochi'; s.journeyDay=3; s.streak=3; s.traits={warm:21,curious:14}; s.intimacy=36; s.dailyEvent={myDone:true,partnerDone:true,completed:true}; s.activeTab='profile'; s.lastChange='点击生成周回忆'; return s; }
+      return initialState();
+    }
+
+    let state = initialState();
+    const app = document.querySelector('#app');
+    const scenarioDescriptions = {
+      '完整主线':'从内测码、个人资料、未匹配家园和匹配弹窗开始，完成匹配后进入三日孵化、共同命名、宠物介入、日常任务和周回忆。',
+      '异步接力':'验证「我先做 → 离开等待 → TA 后做」的核心异步模型，以及重复提交是否被拦截。',
+      '宠物介入边界':'普通聊天不打扰；只有显式 @Paw / @宠物 时，宠物 Agent 才进入对话。',
+      '非法状态/边界':'故意提前孵化、让 TA 抢跑、重复贡献，确认界面不会进入不一致状态。',
+      '第七天回忆':'从已孵化且完成一周行为的状态开始，验证周回忆的内容与入口。'
+    };
+
+    const esc = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    const avatar = gender => gender === 'male' ? '👨🏻' : '👩🏻';
+
+    let toastTimer;
+    function dispatch(action) {
+      clearTimeout(toastTimer);
+      state = reducer(state, action);
+      render();
+      if (state.lastError) {
+        toastTimer = setTimeout(() => { state.lastError = ''; render(); }, 2200);
+      }
+    }
+
+    function accessScreen() { return `
+      <div class="screen access-screen">
+        <div class="brand"><h1>HiPaw</h1></div>
+        <div class="card access-card"><h2>填写内测码</h2><p>输入内测码后进入 HiPaw</p>
+          <form id="accessForm"><div class="field"><input id="accessCode" aria-label="内测码" autocomplete="off" placeholder="请输入内测码" value="HIPAW26" /></div><button class="btn">确认</button></form>
+        </div>
+      </div>`; }
+
+    function welcomeScreen() { return `
+      <div class="screen"><div class="brand"><div class="brand-mark egg-brand-mark"></div><h1>一起养大它</h1><p>每一次回应，都会成为它的一部分</p></div>
+        <div class="stack"><button class="btn" data-action="choose-create">创建关系</button><button class="btn secondary" data-action="choose-join">输入匹配码加入</button></div>
+        <div class="card" style="margin-top:28px"><h3>三天最小闭环</h3><p class="muted small">匹配成功 → 异步完成共同事件 → 蛋壳变化 → 孵化 → 共同命名。</p></div>
+      </div>`; }
+
+    function profileScreen() { return `
+      <div class="screen profile-screen">${state.lastError?`<div class="error-toast profile-toast" role="status">${esc(state.lastError.replace(/^拒绝：/, ''))}</div>`:''}<button class="back" data-action="back">← 返回</button>
+        <div class="profile-hero"><div class="profile-hero-logo" aria-hidden="true"></div><h2>先认识一下你</h2><div class="profile-pet-wrap" aria-hidden="true"><div class="profile-pet-art"></div></div></div>
+        <div class="card profile-form-card">
+          <form id="profileForm"><div class="field"><label>你的昵称</label><div class="nickname-input"><input id="nickname" maxlength="12" placeholder="请输入你的昵称" value="${esc(state.viewer.nickname)}" /><span class="nickname-count" id="nicknameCount">${state.viewer.nickname.length}/12</span></div></div>
+            <div class="field"><label>选择头像</label><div class="avatar-grid">
+              <button type="button" class="avatar-option ${state.viewer.gender==='male'?'selected':''}" data-gender="male"><span class="profile-avatar-art male"></span><b>男</b></button>
+              <button type="button" class="avatar-option ${state.viewer.gender==='female'?'selected':''}" data-gender="female"><span class="profile-avatar-art female"></span><b>女</b></button>
+            </div></div><button class="btn">进入 HiPaw</button>
+          </form>
+        </div>
+      </div>`; }
+
+    function joinCodeScreen() { return `
+      <div class="screen"><button class="back" data-action="back">← 返回</button><div class="brand" style="margin-bottom:20px"><div class="brand-mark">🔗</div></div>
+        <div class="card"><div class="eyebrow">加入关系</div><h2>输入匹配码</h2><p class="muted small">向创建关系的 TA 获取 6 位匹配码。</p>
+          <form id="joinCodeForm"><div class="field"><label>匹配码</label><input id="joinCode" inputmode="numeric" maxlength="6" value="827416" /></div><button class="btn">下一步</button></form>
+        </div><p class="muted small" style="text-align:center">原型体验码：827416</p>
+      </div>`; }
+
+    function waitingScreen() { return `
+      <div class="screen"><div class="brand" style="margin:28px 0 18px"><div class="brand-mark">💌</div><h2>等待 TA 加入</h2><p>把匹配码发给你的另一半</p></div>
+        <div class="match-code"><span class="muted small">你们的匹配码</span><strong>${state.matchCode}</strong></div>
+        <div class="stack"><button class="btn secondary" data-action="copy-code">复制匹配码</button><button class="btn" data-action="partner-joined">模拟 TA 已加入</button></div>
+        <div class="pulse-dots"><i></i><i></i><i></i></div><p class="muted small" style="text-align:center">实际产品由服务端实时确认；此处按钮用于原型演示。</p>
+      </div>`; }
+
+    function topbar() {
+      if (state.pairStatus !== 'paired') return `<div class="topbar"><div class="couple match-gate" data-action="open-match"><span class="couple-avatars"><span class="mini-avatar" title="${esc(state.viewer.nickname)}">${avatar(state.viewer.gender)}</span><span class="mini-avatar" title="等待匹配">＋</span></span><span class="small"><b>${esc(state.viewer.nickname)}</b><br><span class="muted">等待另一半加入</span></span></div><span class="pill match-gate" data-action="open-match">未匹配</span></div>`;
+      return `<div class="topbar"><div class="couple"><span class="couple-avatars"><span class="mini-avatar" title="${esc(state.viewer.nickname)}">${avatar(state.viewer.gender)}</span><span class="mini-avatar" title="${esc(state.partner.nickname)}">${avatar(state.partner.gender)}</span></span><span class="small"><b>${esc(state.viewer.nickname)} × ${esc(state.partner.nickname)}</b><br><span class="muted">共同家园</span></span></div><span class="pill">💜 ${state.intimacy}</span></div>`;
+    }
+    function uiIcon(name) {
+      const icons = {
+        home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/>',
+        messages: '<path d="M4 5h16v12H8l-4 3V5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+        tasks: '<path d="M8 4h8M9 3v3h6V3M6 5h12a1 1 0 0 1 1 1v15H5V6a1 1 0 0 1 1-1Z"/><path d="m8 13 2.5 2.5L16 10"/>',
+        profile: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+        week: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3v3H8z"/>',
+        memory: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-3 5 5"/>',
+        bell: '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>',
+        privacy: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+        break: '<path d="M20.8 5.7a5.5 5.5 0 0 0-7.8 0L12 6.8l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.5a5.5 5.5 0 0 0 0-7.8Z"/><path d="m13 6-3 5 4 2-3 5"/>',
+        pair: '<path d="M20.8 5.7a5.5 5.5 0 0 0-7.8 0L12 6.8l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.5a5.5 5.5 0 0 0 0-7.8Z"/><path d="M12 9v6M9 12h6"/>'
+      };
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ''}</svg>`;
+    }
+
+    function bottomTabs() { const tabs=[['home','家园'],['messages','消息'],['tasks','任务'],['profile','我的']]; return `<nav class="bottom-tabs">${tabs.map(([key,label])=>`<button class="tab ${state.activeTab===key?'active':''}" data-tab="${key}"><span class="tab-icon">${uiIcon(key)}</span>${label}</button>`).join('')}</nav>`; }
+    function eggClass() { return ({egg:'',crack1:'crack1',crack2:'crack2',ready:'ready'})[state.petStage] || ''; }
+
+    function roomPeople(paired) {
+      const viewerGender = state.viewer.gender === 'male' ? 'male' : 'female';
+      const partnerGender = state.partner.gender === 'male' ? 'male' : 'female';
+      return `<div class="room-couple"><div class="room-person"><div class="room-person-avatar ${viewerGender}"></div><span class="room-person-label">我</span></div><div class="room-person"><div class="room-person-avatar ${paired?partnerGender:'waiting'}">${paired?'':'＋'}</div><span class="room-person-label">TA</span></div></div>`;
+    }
+
+    function homeTab() {
+      const paired = state.pairStatus === 'paired';
+      const hatched = state.petStage === 'hatched';
+      const homePetName = state.petName || (state.proposedName ? '待确认' : '已孵化');
+      const roomContent = `${paired?(hatched?'<div class="pet"></div>':`<div class="egg ${eggClass()}"></div>`):''}<div class="room-caption">${paired?(hatched?esc(homePetName):`第 ${state.journeyDay} 天`):'等待匹配'}</div>${roomPeople(paired)}`;
+      const room = `<div class="room ${paired?'':'match-gate'}" ${paired?'':'data-action="open-match"'}>${roomContent}</div>`;
+      if (!paired) return `${room}<div class="home-progress-card"><div class="home-progress-head"><span>共同领养进度</span><strong>0/1</strong></div><div class="home-progress-track"><i style="width:4%"></i></div></div>
+        <div class="home-action-card"><div class="eyebrow">未匹配 · 共同领养</div><h2>今天，先邀请另一半</h2><p>匹配成功后，一起领取神秘宠物蛋</p><button class="btn" data-action="open-match">去匹配</button></div>`;
+      if (hatched) return `${room}<div class="home-progress-card"><div class="home-progress-head"><span>共同养成状态</span><strong>已孵化</strong></div><div class="home-progress-track"><i style="width:100%"></i></div></div>${postHatchHome()}`;
+      const dayEvent = EVENTS[state.journeyDay];
+      const progressValue = Math.min(3, state.journeyDay - 1 + (state.currentEvent.completed ? 1 : state.currentEvent.myDone ? .5 : 0));
+      const actionButton = !state.currentEvent.myDone ? '<button class="btn" data-action="my-contribute">开始互动</button>' : !state.currentEvent.partnerDone ? '<button class="btn" data-action="partner-contribute">模拟 TA 完成</button>' : state.journeyDay < 3 ? '<button class="btn" data-action="next-event">进入下一天</button>' : '<button class="btn" data-action="hatch">揭晓我们的宠物</button>';
+      return `${room}<div class="home-progress-card"><div class="home-progress-head"><span>孵化进度</span><strong>${Math.floor(progressValue)}/3</strong></div><div class="home-progress-track"><i style="width:${Math.max(4,progressValue/3*100)}%"></i></div></div>
+        <div class="home-action-card"><div class="eyebrow">Day ${state.journeyDay} · ${dayEvent.title}</div><h2>今天，${dayEvent.prompt}</h2><p>${dayEvent.reward}</p>${actionButton}</div>`;
+    }
+
+    function postHatchHome() {
+      if (!state.petName) return `<div class="home-action-card"><div class="eyebrow">共同命名</div><h2>${state.proposedName ? '宠物名字：待确认' : '它正在等你们一起取名'}</h2><div class="trait-row"><span class="trait">☀️ 温暖 ${state.traits.warm}</span><span class="trait">✨ 好奇 ${state.traits.curious}</span></div><p>${state.proposedName ? `已提议「${esc(state.proposedName)}」，等待 TA 确认后生效。` : '名字需要一方提出、另一方确认后才会正式生效。'}</p><button class="btn" data-action="open-naming">${state.proposedName ? '查看命名进度' : '给它取个名字'}</button></div>`;
+      return `<div class="home-action-card"><div class="eyebrow">欢迎回家</div><h2>${esc(state.petName)} 今天也在等你们</h2><div class="trait-row"><span class="trait">☀️ 温暖 ${state.traits.warm}</span><span class="trait">✨ 好奇 ${state.traits.curious}</span></div><p class="muted small">去「任务」完成今日共同照顾，或去「消息」@${esc(state.petName)}。</p></div>`;
+    }
+
+    function chatMessage(message) {
+      const from = message.from === 'pet' ? 'pet' : message.from === 'partner' ? 'partner' : 'me';
+      const sender = from === 'pet' ? esc(state.petName || 'Paw') : from === 'partner' ? 'TA' : '我';
+      const gender = from === 'partner' ? state.partner.gender : state.viewer.gender;
+      const avatarClass = from === 'pet' ? `pet-avatar${state.petStage === 'hatched' ? '' : ' egg-avatar'}` : gender === 'male' ? 'male' : 'female';
+      const messageClass = from === 'pet' ? 'pet-msg' : from;
+      return `<article class="chat-message ${messageClass}">
+        <div class="chat-avatar ${avatarClass}" aria-hidden="true"></div>
+        <div class="chat-message-body"><div class="chat-sender">${sender}</div><div class="bubble">${esc(message.text)}</div>
+          <div class="chat-meta"><span>${esc(message.time || '刚刚')}</span>${from === 'me' ? '<span>已读</span>' : ''}</div>
+        </div>
+      </article>`;
+    }
+
+    function chatTaskCard() {
+      const button = !state.dailyEvent.myDone
+        ? '<button class="btn" data-action="my-contribute">去完成</button>'
+        : !state.dailyEvent.partnerDone
+          ? '<button class="btn waiting" disabled><span class="task-wait-spinner">◌</span> 等待 TA 接力</button>'
+          : '<button class="btn waiting" disabled>✓ 已共同完成</button>';
+      return `<section class="chat-task-card" aria-label="今天的小任务">
+        <div class="chat-task-head"><div class="chat-task-gift">🎁</div><div><h4>今天的小任务</h4><p>为对方选一份晚安礼物</p></div><div class="chat-task-spark">✦</div></div>
+        <div class="chat-task-person"><span class="chat-task-mini-avatar ${state.viewer.gender === 'male' ? 'male' : 'female'}"></span><strong>我</strong><span class="chat-task-status ${state.dailyEvent.myDone ? 'done' : ''}"><span>${state.dailyEvent.myDone ? '已完成' : '未完成'}</span><i></i></span></div>
+        <div class="chat-task-person"><span class="chat-task-mini-avatar ${state.partner.gender === 'male' ? 'male' : 'female'}"></span><strong>TA</strong><span class="chat-task-status ${state.dailyEvent.partnerDone ? 'done' : ''}"><span>${state.dailyEvent.partnerDone ? '已完成' : '未完成'}</span><i></i></span></div>
+        ${button}
+      </section><div class="chat-task-time">刚刚</div>`;
+    }
+
+    function messagesTab() {
+      const taskInviteIndex = state.messages.findIndex(message => message.kind === 'task-invite');
+      const beforeTask = taskInviteIndex >= 0 ? state.messages.slice(0, taskInviteIndex + 1) : state.messages;
+      const afterTask = taskInviteIndex >= 0 ? state.messages.slice(taskInviteIndex + 1) : [];
+      return `<section class="chat-page">
+        <header class="chat-header"><button class="chat-back" data-tab="home" aria-label="返回家园">‹</button><div class="chat-title">我、TA 和 Paw</div><div class="chat-pet-badge${state.petStage === 'hatched' ? '' : ' egg-badge'}" aria-label="${state.petStage === 'hatched' ? 'AI 宠物 Paw' : '孵化中的宠物蛋'}"><span>${state.petStage === 'hatched' ? 'AI 宠物' : '孵化中'}</span></div></header>
+        <div class="chat-list" id="chatList">${beforeTask.map(chatMessage).join('')}${taskInviteIndex >= 0 ? chatTaskCard() : ''}${afterTask.map(chatMessage).join('')}</div>
+        <div class="chat-compose-shell"><button class="mention-chip" type="button" data-action="insert-pet-mention">@Paw</button><form class="chat-compose" id="chatForm"><input id="messageInput" autocomplete="off" placeholder="说点什么…" /><button class="chat-emoji" type="button" aria-label="表情">☺</button></form><button class="chat-plus" type="button" aria-label="添加">＋</button></div>
+      </section>`;
+    }
+
+    function taskPersonRow(role, gender, done, waiting) {
+      const status = done ? '已完成' : waiting ? '等待接力' : '待完成';
+      const statusClass = done ? 'done' : waiting ? 'waiting' : '';
+      return `<div class="task-person-row"><span class="task-person-avatar ${gender === 'male' ? 'male' : 'female'}"></span><b>${role}</b><span class="task-person-state ${statusClass}">${status}</span></div>`;
+    }
+
+    function completedTaskList() {
+      return `<section class="task-completed-section"><h3>已完成</h3><div class="task-completed-list">
+        <div class="task-completed-item"><span class="task-completed-icon">🧺</span><span class="task-completed-copy"><b>一起布置小窝</b><span>完成于 05-15</span></span><span class="task-completed-check">✓</span></div>
+        <div class="task-completed-item"><span class="task-completed-icon">🚿</span><span class="task-completed-copy"><b>一起洗澡澡</b><span>完成于 05-14</span></span><span class="task-completed-check">✓</span></div>
+      </div></section>`;
+    }
+
+    function tasksTab() {
+      const hatched = state.petStage === 'hatched';
+      const event = hatched ? state.dailyEvent : state.currentEvent;
+      const doneCount = Number(event.myDone) + Number(event.partnerDone);
+      const currentPetName = state.petName || (state.proposedName ? '待确认' : 'Paw');
+      const title = hatched ? `一起照顾 ${esc(currentPetName)}` : '一起照顾它';
+      const subtitle = hatched ? `你们各完成一步，<br>就能让 ${esc(currentPetName)} 开心一点` : '你们各完成一步，<br>就能让蛋更暖一点';
+      const visual = hatched ? '<div class="task-main-visual puppy"></div>' : `<div class="task-main-visual task-egg ${eggClass()}"></div>`;
+      const cardAction = !event.myDone
+        ? '<button class="task-primary-btn" data-action="my-contribute">开始任务</button>'
+        : !event.partnerDone
+          ? `<div class="task-choice-note"><span>${hatched ? '我选择了：小鱼干' : '我完成了：分享今日小瞬间'}</span><span>${hatched ? '🐟' : '💌'}</span></div>`
+          : '<div class="task-result-note">✓ 今天的共同任务已完成</div>';
+      const followup = event.myDone && !event.partnerDone
+        ? '<button class="task-remind-btn" data-action="remind-partner">提醒 TA</button><p class="task-wait-hint">完成后一起揭晓结果</p>'
+        : event.completed && !hatched
+          ? `<button class="task-next-btn" data-action="${state.journeyDay < 3 ? 'next-event' : 'hatch'}">${state.journeyDay < 3 ? '进入下一天' : '揭晓我们的宠物'}</button>`
+          : '';
+      return `<section class="task-page"><header class="task-page-header"><h1>今日任务</h1><button class="task-calendar" type="button" aria-label="任务日历">${uiIcon('week')}</button></header>
+        <section class="today-task-card"><div class="task-hero"><div class="task-visual-wrap">${visual}</div><div class="task-hero-copy"><h2>${title}</h2><p>${subtitle}</p></div></div>
+          <div class="task-progress-row"><div class="task-progress-track"><i style="width:${doneCount / 2 * 100}%"></i></div><strong>${doneCount}/2</strong></div>
+          <div class="task-people">${taskPersonRow('我', state.viewer.gender, event.myDone, false)}${taskPersonRow('TA', state.partner.gender, event.partnerDone, event.myDone && !event.partnerDone)}</div>
+          ${cardAction}
+        </section>${followup}${!event.myDone || event.completed ? completedTaskList() : ''}</section>`;
+    }
+
+    function profileTab() {
+      const paired = state.pairStatus === 'paired';
+      const hatched = state.petStage === 'hatched';
+      const petLabel = !paired ? '神秘宠物蛋' : hatched ? (state.petName || (state.proposedName ? '待确认' : '等待共同命名')) : '神秘宠物蛋';
+      const subtitle = paired ? `和 ${esc(state.partner.nickname)} 一起养 ${esc(petLabel)} · 第 ${state.journeyDay} 天` : `尚未匹配 · 我的匹配码 ${state.matchCode}`;
+      const petVisual = !paired || !hatched ? `<div class="my-pet-avatar pet-egg-state"><span class="my-pet-egg ${eggClass()}"></span></div>` : '<div class="my-pet-avatar"></div>';
+      const tagOne = hatched ? '温暖' : paired ? '孵化中' : '未匹配';
+      const tagTwo = hatched ? '好奇' : paired ? `第 ${state.journeyDay} 天` : '等待孵化';
+      const menuItems = [['week','我们这一周'],['memory','共同记忆'],['bell','通知与安静时段'],['privacy','数据与隐私']];
+      const relationshipAction = paired ? `<div class="my-danger-card"><button class="my-menu-row"><span class="my-menu-icon">${uiIcon('break')}</span><span>解除关系</span><span class="my-chevron">›</span></button></div>` : `<div class="my-match-card"><button class="my-menu-row" data-action="open-match"><span class="my-menu-icon">${uiIcon('pair')}</span><span>去匹配</span><span class="my-chevron">›</span></button></div>`;
+      return `<section class="my-page"><h1 class="my-page-title">我的</h1>
+        <div class="my-companion-card"><div class="my-owner-row"><div class="my-user-avatar ${state.viewer.gender==='male'?'male':'female'}"></div><div class="my-owner-copy"><h2>${esc(state.viewer.nickname||'HiPaw 用户')}</h2><p>${subtitle}</p></div><div class="my-card-heart">♥</div></div>
+          <div class="my-card-divider"></div><div class="my-pet-row">${petVisual}<div class="my-pet-copy"><h3>${esc(petLabel)}</h3><div class="my-tags"><span class="my-tag">${tagOne}</span><span class="my-tag">${tagTwo}</span></div></div><span class="my-chevron">›</span></div>
+        </div>
+        <div class="my-menu-card">${menuItems.map(([icon,label])=>`<button class="my-menu-row"><span class="my-menu-icon">${uiIcon(icon)}</span><span>${label}</span><span class="my-chevron">›</span></button>`).join('')}</div>
+        ${relationshipAction}
+      </section>`;
+    }
+
+    function hatchRevealModal() {
+      if (!state.hatchRevealOpen) return '';
+      return `<div class="hatch-reveal-overlay" role="dialog" aria-modal="true" aria-label="宠物孵化成功">
+        <section class="hatch-reveal-card"><div class="hatch-reveal-heart">♥</div><h2>小家伙</h2><div class="hatch-reveal-tags"><span class="hatch-reveal-tag">温暖</span><span class="hatch-reveal-tag">好奇</span></div><div class="hatch-reveal-pet" aria-label="孵化后的小狗"></div>
+          <div class="hatch-insight"><span class="hatch-insight-avatar"></span><div><b>因为你们都选择了耐心陪伴</b><p>它更亲近、更爱探索，也会记住你们的共同偏好。</p></div></div>
+        </section><button class="hatch-name-btn" data-action="open-naming">给它取个名字</button>
+      </div>`;
+    }
+
+    function namingScreen() {
+      const page = state.namingPage || 'form';
+      if (page === 'waiting') return `<section class="pet-naming-page"><button class="naming-back" data-action="back-naming" aria-label="返回家园">←</button><p class="naming-proposal-label">等待 TA 确认</p><h1 class="naming-proposed-name">${esc(state.proposedName)}</h1><div class="naming-pet-wrap"><div class="naming-pet-art"></div></div><button class="naming-secondary" data-action="change-name">换一个名字</button><button class="naming-primary" data-action="confirm-name">模拟 TA 确认名字</button><div class="naming-status-card"><span class="naming-status-avatar"></span><span>已提交「${esc(state.proposedName)}」，等待 TA 确认中</span></div><p class="naming-confirm-note">返回家园后，宠物名字会显示为“待确认”</p></section>`;
+      if (page === 'confirmed') return `<section class="pet-naming-page"><button class="naming-back" data-action="back-naming" aria-label="返回家园">←</button><div class="naming-confirmed-mark">✓</div><p class="naming-proposal-label">名字确认成功</p><h1 class="naming-proposed-name">${esc(state.petName)}</h1><div class="naming-pet-wrap"><div class="naming-pet-art"></div></div><button class="naming-primary" data-action="back-naming">返回共同家园</button><p class="naming-confirm-note">双方确认后，正式名字已在家园和消息中生效</p></section>`;
+      return `<section class="pet-naming-page"><button class="naming-back" data-action="back-naming" aria-label="返回家园">←</button><h1 class="naming-page-title">一起给它取名</h1><div class="naming-pet-wrap"><div class="naming-pet-art"></div></div><form class="pet-name-form" id="nameForm"><label for="petName">你想叫它什么名字？</label><div class="pet-name-input-wrap"><input id="petName" value="${esc(state.proposedName || 'Mochi')}" maxlength="12" autocomplete="off" /><button class="pet-name-clear" type="button" data-action="clear-pet-name" aria-label="清空名字">×</button></div><p class="naming-help">任一方提出，另一方确认后生效</p><button class="naming-primary">提交名字</button></form><div class="naming-status-card"><span class="naming-status-avatar"></span><span>提交后将等待 TA 确认</span></div></section>`;
+    }
+
+    function matchModal() { return state.matchModalOpen ? `<div class="match-overlay"><section class="match-modal" role="dialog" aria-modal="true" aria-label="匹配另一半"><button class="modal-close" data-action="close-match" aria-label="关闭">×</button><div class="modal-egg"></div><h2>匹配成功后领养小宠物蛋</h2><form id="matchModalForm"><input id="partnerMatchCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="输入对方匹配码" /><p class="auto-tip">输入完整的 6 位匹配码后自动验证</p></form><div class="own-code"><span>我的匹配码</span><div class="own-code-row"><strong>${state.matchCode}</strong><button class="copy-link" data-action="copy-code">复制</button></div></div><p class="match-invite">快去邀请另一半吧～</p><button class="btn" data-action="partner-joined">模拟对方加入</button></section></div>` : ''; }
+
+    function appScreen() {
+      if (state.namingPage) return `<div class="screen with-tabs pet-naming-screen">${state.lastError?`<div class="error-toast">${esc(state.lastError)}</div>`:''}${namingScreen()}${bottomTabs()}</div>`;
+      const body = {home:homeTab,messages:messagesTab,tasks:tasksTab,profile:profileTab}[state.activeTab]();
+      const screenClass = state.activeTab === 'home'
+        ? 'home-screen'
+        : state.activeTab === 'messages' ? 'messages-screen' : state.activeTab === 'tasks' ? 'tasks-screen' : '';
+      return `<div class="screen with-tabs ${screenClass}">${state.lastError?`<div class="error-toast">${esc(state.lastError)}</div>`:''}${body}${bottomTabs()}${matchModal()}${hatchRevealModal()}</div>`;
+    }
+
+    function renderPhone() {
+      app.innerHTML = ({access:accessScreen,welcome:welcomeScreen,profile:profileScreen,'join-code':joinCodeScreen,waiting:waitingScreen,app:appScreen}[state.screen] || accessScreen)();
+      const chatList=document.querySelector('#chatList'); if(chatList) chatList.scrollTop=chatList.scrollHeight;
+    }
+
+    function renderInspector() {
+      const scenarios=Object.keys(scenarioDescriptions);
+      document.querySelector('#scenarioTabs').innerHTML=scenarios.map(n=>`<button data-scenario="${esc(n)}">${esc(n)}</button>`).join('');
+      document.querySelector('#scenarioName').textContent=state.scenario;
+      document.querySelector('#scenarioCopy').textContent=scenarioDescriptions[state.scenario] || scenarioDescriptions['完整主线'];
+      const snapshot=[['screen',state.screen],['pairStatus',state.pairStatus],['activeTab',state.activeTab],['matchModal',state.matchModalOpen?'open':'closed'],['hatchReveal',state.hatchRevealOpen?'open':'closed'],['namingPage',state.namingPage||'—'],['journeyDay',state.journeyDay],['petStage',state.petStage],['intimacy',state.intimacy],['lastError',state.lastError||'—']];
+      document.querySelector('#stateList').innerHTML=snapshot.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+      const actions=[['通过内测码','access'],['打开匹配弹窗','open-match'],['模拟 TA 加入','partner'],['我贡献','my'],['TA 贡献','other'],['下一天','next'],['立即尝试孵化','hatch'],['生成周回忆','weekly']];
+      document.querySelector('#actionGrid').innerHTML=actions.map(([label,key])=>`<button data-console="${key}">${label}</button>`).join('');
+      document.querySelector('#actionLog').innerHTML=state.actionLog.map(item=>`<li class="${item.ok?'':'reject'}">${item.ok?'✓':'×'} ${esc(item.text)}</li>`).join('');
+    }
+    function render(){ renderPhone(); renderInspector(); }
+
+    document.addEventListener('submit', e => {
+      e.preventDefault();
+      if(e.target.id==='accessForm') dispatch({type:'ACCESS',code:document.querySelector('#accessCode').value});
+      if(e.target.id==='joinCodeForm') dispatch({type:'ACCEPT_JOIN_CODE',code:document.querySelector('#joinCode').value});
+      if(e.target.id==='profileForm') dispatch({type:'SUBMIT_PROFILE',nickname:document.querySelector('#nickname').value,gender:state.viewer.gender});
+      if(e.target.id==='matchModalForm') dispatch({type:'PAIR_BY_CODE',code:document.querySelector('#partnerMatchCode').value});
+      if(e.target.id==='nameForm') dispatch({type:'PROPOSE_NAME',name:document.querySelector('#petName').value});
+      if(e.target.id==='chatForm') { const input=document.querySelector('#messageInput'); dispatch({type:'SEND_MESSAGE',text:input.value}); }
+    });
+
+    document.addEventListener('click', e => {
+      const gender=e.target.closest('[data-gender]'); if(gender){ state.viewer.gender=gender.dataset.gender; render(); return; }
+      const scenario=e.target.closest('[data-scenario]'); if(scenario){ dispatch({type:'LOAD_SCENARIO',name:scenario.dataset.scenario}); return; }
+      const tab=e.target.closest('[data-tab]'); if(tab){ dispatch({type:'NAV_TAB',tab:tab.dataset.tab}); return; }
+      const action=e.target.closest('[data-action]');
+      if(action){
+        if(action.dataset.action==='insert-pet-mention'){
+          const input=document.querySelector('#messageInput');
+          if(input){ input.value=`@${state.petName || 'Paw'} `; input.focus(); }
+          return;
+        }
+        if(action.dataset.action==='clear-pet-name'){
+          const input=document.querySelector('#petName'); if(input){ input.value=''; input.focus(); }
+          return;
+        }
+        const map={
+          'choose-create':{type:'CHOOSE_MODE',mode:'creator'},'choose-join':{type:'CHOOSE_MODE',mode:'joiner'},'back':{type:'BACK_ACCESS'},
+          'open-match':{type:'OPEN_MATCH_MODAL'},'close-match':{type:'CLOSE_MATCH_MODAL'},
+          'partner-joined':{type:'PARTNER_JOINED'},'my-contribute':{type:'MY_CONTRIBUTE'},'partner-contribute':{type:'PARTNER_CONTRIBUTE'},
+          'next-event':{type:'NEXT_EVENT'},'hatch':{type:'HATCH'},'confirm-name':{type:'CONFIRM_NAME'},'weekly':{type:'GENERATE_WEEKLY'},'remind-partner':{type:'REMIND_PARTNER'},
+          'open-naming':{type:'OPEN_NAMING'},'back-naming':{type:'BACK_NAMING'},'change-name':{type:'CHANGE_NAME'}
+        };
+        if(action.dataset.action==='copy-code'){ navigator.clipboard?.writeText(state.matchCode); state=log(clone(state),'匹配码已复制'); render(); return; }
+        if(map[action.dataset.action]) dispatch(map[action.dataset.action]); return;
+      }
+      const consoleBtn=e.target.closest('[data-console]');
+      if(consoleBtn){
+        const map={access:{type:'ACCESS',code:DEMO_ACCESS_CODE},'open-match':{type:'OPEN_MATCH_MODAL'},partner:{type:'PARTNER_JOINED'},my:{type:'MY_CONTRIBUTE'},other:{type:'PARTNER_CONTRIBUTE'},next:{type:'NEXT_EVENT'},hatch:{type:'HATCH'},confirm:{type:'CONFIRM_NAME'},weekly:{type:'GENERATE_WEEKLY'},reset:{type:'RESET'}};
+        dispatch(map[consoleBtn.dataset.console]);
+      }
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target.id === 'nickname') {
+        state.viewer.nickname = e.target.value.slice(0, 12);
+        const counter = document.querySelector('#nicknameCount'); if (counter) counter.textContent = `${state.viewer.nickname.length}/12`;
+      }
+      if (e.target.id === 'partnerMatchCode' && e.target.value.trim().length === 6) dispatch({type:'PAIR_BY_CODE', code:e.target.value});
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>
