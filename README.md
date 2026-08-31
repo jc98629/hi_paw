@@ -67,21 +67,6 @@ Hi!Paw把异步协作、三日孵化、共同命名和共享聊天串成一段�
 
 后端还包含调用预算、有限重试、消息幂等与回复关联，以及调用耗时、用量和结果等元数据记录。高风险分类结果不会直接当作面向用户的自由文本展示，安全回应使用固定模板。这些机制不等于已经完成生产级安全评估。
 
-### 4. DeepSeek 接入
-
-支持 OpenAI 兼容的 Chat Completions 接口，已加入 DeepSeek 的可选 `thinking` 参数。模型配置为空时使用离线模拟客户端，方便运行界面和自动化测试；模拟回复不代表真实模型效果。
-
-在本地根目录 `.env` 中配置：
-
-```dotenv
-MODEL_BASE_URL=https://api.deepseek.com
-MODEL_API_KEY=在本地填写你自己的密钥
-MODEL_NAME=deepseek-v4-flash
-MODEL_THINKING_MODE=disabled
-MODEL_TIMEOUT_SECONDS=60
-```
-
-以上密钥行只是说明，不能直接用于调用。三个 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME` 字段必须同时填写；修改后重启后端。其他供应商不支持 `thinking` 时，请不设置 `MODEL_THINKING_MODE`。接口说明见 [DeepSeek 官方文档](https://api-docs.deepseek.com/guides/thinking_mode/)。
 
 **真实模型调用会把相关聊天上下文发送给所配置的模型服务商，并产生 API 费用。** 不要把 `.env`、密钥、会话信息或聊天数据库提交到 Git。
 
